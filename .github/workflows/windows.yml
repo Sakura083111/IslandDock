@@ -1,0 +1,55 @@
+name: Build IslandDock
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Verify and unpack NSIS
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'nsis.zip'
+          $expected = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
+          $source = 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip'
+          curl.exe --fail --location --silent --show-error --retry 3 --max-time 90 -o $zip $source
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne $expected) { throw 'NSIS archive verification failed' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+
+      - name: Compile and package from source
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual C++ not found' }
+          $compiler = Join-Path $env:RUNNER_TEMP 'nsis-3.13\makensis.exe'
+          $dev = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          cmd.exe /d /c ('call "' + $dev + '" && powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1 -MakeNsis "' + $compiler + '"')
+          if ($LASTEXITCODE) { throw 'Windows build failed' }
+          $installer = Get-Item 'dist/IslandDock-Setup-*-x64.exe'
+          $version = $installer.VersionInfo.ProductVersion -replace '\.0$', ''
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ' }
+          if ((Get-Content dist/SHA256SUMS.txt -Raw).Trim() -ne "$((Get-FileHash $installer.FullName).Hash)  $($installer.Name)") { throw 'Checksum mismatch' }
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: IslandDock-x64-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            dist/IslandDock.exe
+            dist/IslandGlass.dll
+            dist/IslandDock-Setup-*-x64.exe
+            dist/SHA256SUMS.txt

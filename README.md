@@ -12,6 +12,12 @@
 
 安装只针对当前 Windows 账户，无需管理员权限。安装包目前没有代码签名，Windows 可能提示未知发布者。发布页附有 `SHA256SUMS.txt` 供核对。
 
+首次运行会预留上下栏空间，并默认隐藏桌面图标。右键 Dock 可显示桌面图标或退出。v0.1.0 默认开启昆明天气，可右键该组件关闭联网刷新。详见[隐私政策](PRIVACY.md)。
+
+## Code signing policy
+
+项目正在申请 SignPath Foundation 免费开源签名。v0.1.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+
 ## 功能
 
 - **Dock** 显示正在运行的应用，点击恢复最小化窗口，拖动调整图标顺序。支持悬停放大和窗口吸入 Dock 的动画。
