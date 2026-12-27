@@ -4,6 +4,14 @@
 
 ![Dock 悬停放大](docs/screenshots/dock.png)
 
+## 一键安装
+
+1. 打开 [GitHub Releases](https://github.com/Sakura083111/IslandDock/releases/latest)，展开 **Assets**，下载 `IslandDock-Setup-*-x64.exe`。
+2. 在 Windows 11 x64 上运行安装程序。安装后可直接启动 IslandDock，也可以从开始菜单再次打开。
+3. 更新或卸载前，请从 Dock 右键菜单退出。卸载入口在 **设置 → 应用 → 已安装的应用 → IslandDock**。
+
+安装只针对当前 Windows 账户，无需管理员权限。安装包目前没有代码签名，Windows 可能提示未知发布者。发布页附有 `SHA256SUMS.txt` 供核对。
+
 ## 功能
 
 - **Dock** 显示正在运行的应用，点击恢复最小化窗口，拖动调整图标顺序。支持悬停放大和窗口吸入 Dock 的动画。
@@ -32,11 +40,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 将构建生成的 `IslandDock.exe` 和 `IslandGlass.dll` 放在同一目录。若只需要使用备用玻璃效果，为构建命令加上 `-ManagedOnly` 即可仅编译主程序。
 
+如需自己打包安装程序，准备 [NSIS](https://nsis.sourceforge.io/Download)，在同一个 x64 构建环境运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1`。
+
 ## 使用和退出
 
 - 右键点 Dock 空白处打开设置，可切换 Windows 任务栏、顶部菜单栏及各个桌面小组件。
 - 桌面增强目前以主屏为主。全屏、窗口按钮和动画的效果会随应用的窗口类型而异。
 - 从 Dock 右键菜单退出。需要恢复任务栏和桌面图标时，使用菜单里的恢复选项，或运行 `.\dist\IslandDock.exe /restore`。恢复操作也会移除 IslandDock 的登录启动快捷方式。
-- 设置保存在 `%LOCALAPPDATA%\IslandDock`。天气小组件向 [Open-Meteo](https://open-meteo.com/) 请求固定的昆明天气数据。
+- 设置保存在程序目录。安装版默认使用 `%LOCALAPPDATA%\Programs\IslandDock`，卸载会保留设置。天气小组件向 [Open-Meteo](https://open-meteo.com/) 请求固定的昆明天气数据。
 
 IslandDock 是独立的 Windows 项目。第三方产品名称及标识用于识别相应应用。
