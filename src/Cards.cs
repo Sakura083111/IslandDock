@@ -13,7 +13,7 @@ using System.Windows.Shapes;
 using FilePath=System.IO.Path;
 
 class Cards{
-    public static string[] names={"时钟","日历","昆明天气","电池"};
+    public static string[] names={"时钟","日历","天气","电池"};
     static Tile[] tiles=new Tile[4];
     static readonly string nightPath=FilePath.Combine(Shell.root,"dark-wallpaper");
     internal static bool night=File.Exists(nightPath);
@@ -55,7 +55,9 @@ class Tile : Window{
     DateTime next;string last="";
     GlassSurface surface;
     Frost backdrop;
-    Kunming weather;
+    Forecast weather;
+    int requestId;
+    bool selecting;
     Brush Tint(){
         if(index==0)return Art.G("58FFFFFF","22D0F0FF",65);
         if(Cards.night)return Art.G("1ED7F4FF","36061937",65);
@@ -92,7 +94,7 @@ class Tile : Window{
         MouseLeftButtonDown+=(s,e)=>{
             if(e.ClickCount==2){
                 drag=false;ReleaseMouseCapture();
-                if(id==2)Refresh(true);
+                if(id==2){if(WeatherCity.Current==null)ChooseCity();else Refresh(true);}
                 else if(id==3)Shell.Open("ms-settings:powersleep");
                 else if(id==1)Shell.Open("ms-settings:dateandtime");
                 else Shell.Open("ms-clock:");
@@ -114,6 +116,11 @@ class Tile : Window{
         LostMouseCapture+=delegate{drag=false;};
         MouseRightButtonUp+=delegate{
             var menu=new ContextMenu();
+            if(id==2){
+                var city=new MenuItem{Header="选择天气城市…"};
+                city.Click+=delegate{Dispatcher.BeginInvoke(new Action(ChooseCity));};
+                menu.Items.Add(city);
+            }
             var style=new MenuItem{Header="深色壁纸模式",IsChecked=Cards.night};
             style.Click+=delegate{Cards.SwitchContrast();};menu.Items.Add(style);
             menu.Items.Add(new Separator());
@@ -217,18 +224,46 @@ class Tile : Window{
         Text(p.percent>100?"—":p.percent+"%",0,95,22,true,"FFFFFF",158);
         Text(ac?(p.percent==100?"已充满":(p.flags&8)!=0?"正在充电":"已接电源"):"使用电池",0,126,11.5,false,"DDFFFFFF",158);
     }
+    void ChooseCity(){
+        if(selecting||done)return;
+        selecting=true;
+        try{
+            if(new CityPicker().ShowDialog()!=true||done)return;
+            requestId++;
+            loading=false;
+            panel.Children.Clear();
+            Refresh(true);
+        }finally{selecting=false;}
+    }
     async void Refresh(bool force){
-        if(loading||done)return;loading=true;var w=new Kunming();
+        if(loading||done)return;
+        if(WeatherCity.Current==null){
+            next=DateTime.MaxValue;
+            panel.Children.Clear();
+            Text("天气",16,12,16,true);
+            Text("＋",0,37,36,false,"FFFFFF",158);
+            Text("双击选择城市",0,95,15,true,"FFFFFF",158);
+            Text("Open-Meteo",0,126,11,false,"DDFFFFFF",158);
+            panel.ToolTip="双击搜索城市";
+            return;
+        }
+        loading=true;
+        int token=++requestId;
+        var w=new Forecast(WeatherCity.Current);
         if(panel.Children.Count==0)Weather(w);
         bool ok=await Task.Run(()=>w.Fetch(force));
-        if(!done)Weather(w);
-        next=DateTime.UtcNow.AddMinutes(ok?15:3);loading=false;
+        if(done||token!=requestId)return;
+        Weather(w);
+        next=DateTime.UtcNow.AddMinutes(ok?15:3);
+        loading=false;
     }
-    void Weather(Kunming w){
+    void Weather(Forecast w){
         panel.Children.Clear();
         weather=w;
         surface.Background=Cards.night?Art.G("512970AE","37123562",75):w.day?Art.G("757DCBFF","56CCF3FF",78):Art.G("769BBAFF","61CAD5FF",75);
-        Text("昆明",16,11,16,true);Text(w.temp,14,29,41);
+        var city=Text(w.city.name,16,11,16,true);
+        city.MaxWidth=118;city.TextTrimming=TextTrimming.CharacterEllipsis;
+        Text(w.temp,14,29,41);
         double x=115,y=51;
         if(w.code>=0&&w.code<=2){
             Circle(x,y,23,"22FFF2BC");Circle(x,y,17,w.day?"FFFFD05B":"F5F9FF");
@@ -241,6 +276,6 @@ class Tile : Window{
         }
         Text(w.description,16,89,14,true);Text(w.range,16,110,12.5,true);
         Text("Open-Meteo   "+w.stamp,16,132,10,false,"DDFFFFFF");
-        panel.ToolTip="昆明 · Open-Meteo 天气预报\n双击刷新";
+        panel.ToolTip=w.city+" · Open-Meteo\n双击刷新，右键换城市";
     }
 }

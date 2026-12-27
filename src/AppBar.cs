@@ -45,6 +45,7 @@ partial class IslandMenu : Window {
     }
     IntPtr AppMessage(IntPtr w,int msg,IntPtr a,IntPtr b,ref bool handled){
         if(closed)return IntPtr.Zero;
+        if(msg==0x00FF&&watching)HandleMouseInput(b);
         if(msg==taskbarNew){registered=false;QueuePosition();}
         if(msg==data.message && a==(IntPtr)1)QueuePosition();
         if(msg==0x7e||msg==0x2e0)QueuePosition();
@@ -146,7 +147,7 @@ partial class IslandMenu : Window {
     }
     void Detach(){
         if(closed)return;
-        closed=true;timer.Stop();barPoll.Stop();StopBar();popup.IsOpen=false;DisposeControls();
+        closed=true;UpdateMouseWatch();timer.Stop();barPoll.Stop();StopBar();popup.IsOpen=false;DisposeControls();
         if(registered){SHAppBarMessage(1,ref data);registered=false;}
     }
     bool ending;

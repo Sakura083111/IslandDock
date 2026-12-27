@@ -180,6 +180,7 @@ static class WindowList{
 class Slot{
     public string key,label;public int fixedId;
     public ImageSource image;
+    public string launcher,iconPath;
     public List<AppWindow> windows=new List<AppWindow>();
     public Slot(int n){key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;image=Art.Icon(n);}
     public Slot(AppWindow w){key=w.key;label=WindowList.Name(w);fixedId=-1;image=WindowList.Picture(w);}

@@ -18,7 +18,7 @@ partial class IslandMenu : Window{
     StackPanel left=Row(),right=Row();
     Image battery=StatusIcon("power",27),wifi=StatusIcon("wifi",21),speaker=StatusIcon("sound",20);
     TextBlock percent=Label("",13),date=Label("",14),time=Label("",14,true);
-    Popup popup=new Popup{StaysOpen=false,AllowsTransparency=true,Placement=PlacementMode.Bottom,VerticalOffset=5,PopupAnimation=PopupAnimation.Fade};
+    Popup popup=new Popup{StaysOpen=true,AllowsTransparency=true,Placement=PlacementMode.Bottom,VerticalOffset=5,PopupAnimation=PopupAnimation.Fade};
     Border current;
     StackPanel body;
     int seq=0,lastPower=-100,lastNet=-100,lastSound=-100;
@@ -34,14 +34,18 @@ partial class IslandMenu : Window{
         b.MouseLeave+=delegate{if(current!=b)b.Background=Brushes.Transparent;};
         b.MouseLeftButtonUp+=(s,e)=>{
             e.Handled=true;
+            bool same=popup.IsOpen&&current==b;
             if(popup.IsOpen)popup.IsOpen=false;
+            if(same)return;
             current=b;action();
             if(!popup.IsOpen)current=null;
         };
         p.Children.Add(b);return b;
     }
     static void Settings(string s){Shell.Open("ms-settings:"+s);}
-    public IslandMenu(Action off,bool preview=false){
+    readonly Dock dock;
+    public IslandMenu(Action off,bool preview=false,Dock owner=null){
+        dock=owner;
         disable=off;
         Title="浮岛菜单栏";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
         ShowInTaskbar=false;ShowActivated=false;AllowsTransparency=true;Background=Brushes.Transparent;
@@ -78,6 +82,7 @@ partial class IslandMenu : Window{
         BuildControls(preview);
         Clock();Power();
         MakePod(line);
+        WatchPanels();
         if(preview){Sensors(Status.Wifi(),Status.Sound());return;}
         SourceInitialized+=delegate{Attach();if(!Glass.Apply(handle,0x46322B24))root.Background=Art.G("C5252633","AD1A1C26");};
         Loaded+=delegate{CheckLevel();Scan();timer.Start();};
@@ -166,7 +171,17 @@ partial class IslandMenu : Window{
     }
     void Apps(){
         Begin(214);
-        for(int i=2;i<=8;i++){int n=i;Link(Dock.labels[n],()=>Shell.Open(Dock.actions[n]));}
+        if(dock!=null){
+            var container=body;
+            var appsList=new StackPanel();
+            var scroll=new ScrollViewer{Content=appsList,MaxHeight=Math.Min(480,SystemParameters.WorkArea.Height-150),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            container.Children.Add(scroll);
+            body=appsList;
+            dock.AddPinnedLinks(Link);
+            body=container;
+        }
+        Rule();
+        if(dock!=null)Link("添加常驻应用…",dock.PickApps);
         Rule();Link("所有应用",()=>Shell.Open("shell:AppsFolder"));End();
     }
     void WindowsList(){

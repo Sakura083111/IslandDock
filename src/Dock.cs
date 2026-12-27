@@ -23,7 +23,7 @@ partial class Dock : Window {
     void ToggleBar(){
         if(menuBar==null){
             if(File.Exists(menuOff))File.Delete(menuOff);
-            menuBar=new IslandMenu(ToggleBar);
+            menuBar=new IslandMenu(ToggleBar,false,this);
             menuBar.Show();
         }else{
             File.WriteAllText(menuOff,"1");
@@ -166,7 +166,7 @@ partial class Dock : Window {
             if(inMenu||pressed>=0)return;
             int index=Index(e.GetPosition(canvas));Slot item=index>=0?slots[index]:null;
             Magnify(-1);inMenu=true;
-            int n=Shell.Menu(h,item);inMenu=false;Sink();
+            int n=Shell.Menu(h,item,item!=null&&builtins.ContainsKey(item.key));inMenu=false;Sink();
             if(n>=100&&item!=null&&n-100<item.windows.Count){item.windows[n-100].Activate();return;}
             switch(n){
                 case 1: bool show=Shell.Visible()!=true;if(Shell.Icons(show)){Remember(show);lastIcons=show;}break;
@@ -179,7 +179,10 @@ partial class Dock : Window {
                 case 8: ToggleBar();break;
                 case 9: Cards.Reset();break;
                 case 10: ResetOrder();break;
-                case 11: if(item!=null&&item.fixedId>=0)Shell.Open(actions[item.fixedId]);break;
+                case 11: if(item!=null)LaunchPinned(item);break;
+                case 15: if(item!=null)ToggleSlot(item);break;
+                case 16: PickApps();break;
+                case 17: ResetPins();break;
                 case 12: ToggleGenie();break;
                 case 13: ChangePin(false);break;
                 case 14: ChangePin(true);break;

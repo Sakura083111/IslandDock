@@ -83,15 +83,20 @@ static class Shell {
             return TrackPopupMenu(m,0x100|0x20|4|2,p.x,p.y,0,w,IntPtr.Zero);
         }finally{DestroyMenu(m);}
     }
-    public static int Menu(IntPtr w,Slot item){
+    public static int Menu(IntPtr w,Slot item,bool pinned){
         POINT pt;GetCursorPos(out pt);
         IntPtr m=CreatePopupMenu();
         try{
             if(item!=null&&item.windows.Count>0){
                 for(int i=0;i<item.windows.Count;i++)AppendMenu(m,0,100+i,item.windows[i].Caption());
-                if(item.fixedId>=0)AppendMenu(m,0,11,"打开快捷方式");
+                if(pinned)AppendMenu(m,0,11,"打开快捷方式");
                 AppendMenu(m,0x800,0,null);
             }
+            if(item!=null&&item.key!="@apps")
+                AppendMenu(m,0,15,pinned?"从常驻区移除":"固定到 Dock");
+            AppendMenu(m,0,16,"添加常驻应用…");
+            AppendMenu(m,0,17,"恢复默认常驻应用");
+            AppendMenu(m,0x800,0,null);
             AppendMenu(m,0,1,Visible()==true?"隐藏桌面图标":"显示桌面图标");
             AppendMenu(m,0,7,HideBar?"恢复 Windows 任务栏":"隐藏 Windows 任务栏");
             AppendMenu(m,0,8,File.Exists(Dock.menuOff)?"显示顶部菜单栏":"隐藏顶部菜单栏");

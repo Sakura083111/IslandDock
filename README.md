@@ -12,17 +12,17 @@
 
 安装只针对当前 Windows 账户，无需管理员权限。安装包目前没有代码签名，Windows 可能提示未知发布者。发布页附有 `SHA256SUMS.txt` 供核对。
 
-首次运行会预留上下栏空间，并默认隐藏桌面图标。右键 Dock 可显示桌面图标或退出。v0.1.0 默认开启昆明天气，可右键该组件关闭联网刷新。详见[隐私政策](PRIVACY.md)。
+首次运行会预留上下栏空间，并默认隐藏桌面图标。右键 Dock 可显示桌面图标或退出。安装时可勾选天气，首次使用时双击天气卡片选择城市。详见[隐私政策](PRIVACY.md)。
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.1.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.2.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
 ## 功能
 
-- **Dock** 显示正在运行的应用，点击恢复最小化窗口，拖动调整图标顺序。支持悬停放大和窗口吸入 Dock 的动画。
+- **Dock** 右键运行中的图标即可固定或取消固定，也可把本机 `.exe` 或 `.lnk` 拖进 Dock，或右键选「添加常驻应用…」。拖动可调整图标顺序。取消固定后，运行中的应用会保留到退出为止。支持悬停放大和窗口吸入 Dock 的动画。
 - **菜单栏** 显示时间、电池、Wi‑Fi 和音量。单击图标可调节音量或切换已保存的 Wi‑Fi 网络。
-- **顶部胶囊和小组件** 显示媒体、音量及供电状态。提供可拖动和单独开关的时钟、日历、天气和电池小组件。
+- **顶部胶囊和小组件** 显示媒体、音量及供电状态。点开胶囊，点击歌名或「打开」即可切换到对应的播放应用。音量、Wi-Fi、控制中心和胶囊都支持点击外部收起。提供可拖动和单独开关的时钟、日历、天气和电池小组件。
 - **窗口管理** 在最大化时为上下栏预留空间，在全屏时自动隐藏两栏，鼠标到屏幕边缘即可唤回。兼容窗口支持自定义窗口按钮，Visual Studio 使用自身的全屏命令。
 
 ## 界面预览
@@ -53,6 +53,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 - 右键点 Dock 空白处打开设置，可切换 Windows 任务栏、顶部菜单栏及各个桌面小组件。
 - 桌面增强目前以主屏为主。全屏、窗口按钮和动画的效果会随应用的窗口类型而异。
 - 从 Dock 右键菜单退出。需要恢复任务栏和桌面图标时，使用菜单里的恢复选项，或运行 `.\dist\IslandDock.exe /restore`。恢复操作也会移除 IslandDock 的登录启动快捷方式。
-- 设置保存在程序目录。安装版默认使用 `%LOCALAPPDATA%\Programs\IslandDock`，卸载会保留设置。天气小组件向 [Open-Meteo](https://open-meteo.com/) 请求固定的昆明天气数据。
+- 设置保存在程序目录。安装版默认使用 `%LOCALAPPDATA%\Programs\IslandDock`，卸载会保留设置。从顶部「浮岛」菜单可开启天气，右键天气卡片可更换城市。城市搜索及天气数据由 [Open-Meteo](https://open-meteo.com/) 提供，地名数据来自 [GeoNames](https://www.geonames.org/)。
 
 IslandDock 是独立的 Windows 项目。第三方产品名称及标识用于识别相应应用。

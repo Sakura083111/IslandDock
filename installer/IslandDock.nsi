@@ -40,13 +40,13 @@ Function DesktopOptions
   ${EndIf}
   ${NSD_CreateLabel} 0 0 100% 38u "运行时会为 Dock 和菜单栏预留屏幕空间，首次启动默认隐藏桌面图标。右键 Dock 可恢复图标或退出。应用在本机读取窗口、媒体、音量、电池及网络状态。"
   Pop $0
-  ${NSD_CreateCheckbox} 0 42u 100% 16u "启用昆明天气小组件（联网）"
+  ${NSD_CreateCheckbox} 0 42u 100% 16u "启用天气小组件（首次使用时选择城市）"
   Pop $WeatherBox
   ${If} ${FileExists} "$INSTDIR\IslandDock.exe"
   ${AndIfNot} ${FileExists} "$INSTDIR\tile-2.txt.off"
     ${NSD_Check} $WeatherBox
   ${EndIf}
-  ${NSD_CreateLabel} 0 63u 100% 41u "启用后会向 Open-Meteo 请求昆明天气，服务商可看到网络 IP。查询使用固定城市坐标。设置和天气缓存保存在本机，可右键天气组件关闭。"
+  ${NSD_CreateLabel} 0 63u 100% 41u "搜索和选定城市后，Open-Meteo 可接收查询词、城市坐标和网络 IP。设置和天气缓存保存在本机，可右键天气组件关闭。"
   Pop $0
   ${NSD_CreateLink} 0 110u 100% 16u "查看完整隐私政策"
   Pop $0

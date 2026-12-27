@@ -4,7 +4,7 @@ IslandDock is maintained by [Sakura083111](https://github.com/Sakura083111) and 
 
 ## Status
 
-IslandDock v0.1.0 is unsigned. We are seeking approval for the SignPath Foundation open source program. The intended arrangement, subject to acceptance, is **Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)**. A release is signed only when the downloaded file has a valid Authenticode signature. SHA-256 checksums are published for file verification.
+IslandDock v0.1.0 and v0.2.0 are unsigned. We are seeking approval for the SignPath Foundation open source program. The intended arrangement, subject to acceptance, is **Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)**. A release is signed only when the downloaded file has a valid Authenticode signature. SHA-256 checksums are published for file verification.
 
 ## Responsibilities and approval
 

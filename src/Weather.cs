@@ -6,9 +6,16 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Collections.Generic;
 using System.Globalization;
-class Kunming {
-    const string url="https://api.open-meteo.com/v1/forecast?latitude=25.04&longitude=102.71&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=1";
-    static string cache=Path.Combine(Shell.root,"kunming.json");
+class Forecast {
+    internal readonly WeatherCity city;
+    readonly string cache,url;
+    public Forecast(WeatherCity location){
+        city=location;
+        string[] coords=city.Coordinates().Split(',');
+        cache=Path.Combine(Shell.root,"weather-"+city.Coordinates()+".json");
+        url="https://api.open-meteo.com/v1/forecast?latitude="+coords[0]+"&longitude="+coords[1]+
+            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
+    }
     public string temp="…",description="更新中",range="",stamp="";
     public int code=-1;
     public bool day=true;
@@ -25,27 +32,43 @@ class Kunming {
     }
     class Current{public double temperature_2m{get;set;}public int weather_code{get;set;}public int is_day{get;set;}public string time{get;set;}}
     class Daily{public double[] temperature_2m_max{get;set;}public double[] temperature_2m_min{get;set;}}
-    class Report{public Current current{get;set;}public Daily daily{get;set;}}
+    class Report{public int utc_offset_seconds{get;set;}public Current current{get;set;}public Daily daily{get;set;}}
     static string Degrees(double n){return Math.Round(n,MidpointRounding.AwayFromZero)+"°";}
     void Read(string json){
         var report=new JavaScriptSerializer().Deserialize<Report>(json);
         var c=report.current;
         var date=DateTime.ParseExact(c.time,"yyyy-MM-dd'T'HH:mm",CultureInfo.InvariantCulture);
-        if(Math.Abs((DateTime.UtcNow.AddHours(8)-date).TotalHours)>5)throw new InvalidDataException();
+        if(Math.Abs((DateTime.UtcNow.AddSeconds(report.utc_offset_seconds)-date).TotalHours)>5)throw new InvalidDataException();
         range="高 "+Degrees(report.daily.temperature_2m_max[0])+"   低 "+Degrees(report.daily.temperature_2m_min[0]);
         temp=Degrees(c.temperature_2m);code=c.weather_code;description=Text(code);day=c.is_day==1;stamp=date.ToString("HH:mm");
     }
     class Client:WebClient{protected override WebRequest GetWebRequest(Uri address){var req=base.GetWebRequest(address);req.Timeout=10000;return req;}}
+    internal static string Request(string url){
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+        using(var wc=new Client()){
+            wc.Headers.Add("User-Agent","IslandDock/"+typeof(Forecast).Assembly.GetName().Version);
+            wc.Encoding=Encoding.UTF8;
+            try{return wc.DownloadString(url);}
+            catch(WebException ex){
+                var response=ex.Response as HttpWebResponse;
+                if(response!=null){
+                    int code=(int)response.StatusCode;
+                    response.Dispose();
+                    if(code<500)throw;
+                }
+                // Both callers run on a worker thread. Retry a temporary failure once.
+                System.Threading.Thread.Sleep(450);
+                return wc.DownloadString(url);
+            }
+        }
+    }
     public bool Fetch(bool force){
         try{
             if(!force&&File.Exists(cache)&&(DateTime.UtcNow-File.GetLastWriteTimeUtc(cache)).TotalMinutes<15){Read(File.ReadAllText(cache));return true;}
-            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-            using(var wc=new Client()){
-                wc.Headers.Add("User-Agent","IslandDock/2.0");wc.Encoding=Encoding.UTF8;
-                string json=wc.DownloadString(url);Read(json);
-                try{File.WriteAllText(cache,json);}catch{}
-                return true;
-            }
+            string json=Request(url);
+            Read(json);
+            try{File.WriteAllText(cache,json);}catch{}
+            return true;
         }catch{
             try{Read(File.ReadAllText(cache));description+=" · 缓存";}catch{temp="—";description="暂时离线";range="双击重试";code=-1;}
             return false;

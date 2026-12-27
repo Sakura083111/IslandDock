@@ -16,7 +16,11 @@ static class Packaged{
     [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]static extern int SHCreateItemFromParsingName(string name,IntPtr ctx,ref Guid id,out Factory item);
     [DllImport("ole32.dll")]static extern int PropVariantClear(ref Value v);
     [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr h);
-    public static string Id(IntPtr w){
+    internal static bool ValidId(string id){
+        return !String.IsNullOrWhiteSpace(id)&&id.Contains("!")&&id.IndexOfAny(new[]{'\\','/','\n','\r',':','"'})<0;
+    }
+    public static string Id(IntPtr w,bool allowDesktop=false){
+        if(w==IntPtr.Zero)return null;
         Props props=null;
         try{
             var id=typeof(Props).GUID;
@@ -25,7 +29,7 @@ static class Packaged{
             if(props.GetValue(ref key,out v)!=0)return null;
             try{
                 var s=v.type==31?Marshal.PtrToStringUni(v.data):null;
-                if(!String.IsNullOrEmpty(s)&&s.Contains("!")&&s.IndexOfAny(new[]{'\\','/','\n','\r',':'})<0)return s;
+                if(ValidId(s)||(allowDesktop&&!String.IsNullOrWhiteSpace(s)))return s;
             }finally{PropVariantClear(ref v);}
         }catch{}
         finally{if(props!=null)Marshal.ReleaseComObject(props);}

@@ -12,6 +12,7 @@ using System.IO;
 partial class IslandMenu{
     Border pod=new Border(), orb=new Border();
     StackPanel pulse=Row();
+    TextBlock sourceLink=Label("",12.5,true);
     TextBlock mini=Label("",12,true),song=Label("",16,true),author=Label("",12.5),key=Label("",20);
     Popup details=new Popup{StaysOpen=true,Placement=PlacementMode.Bottom,AllowsTransparency=true,PopupAnimation=PopupAnimation.Fade,VerticalOffset=3};
     Player player=new Player();
@@ -51,7 +52,12 @@ partial class IslandMenu{
             var b=new Border{Width=2.1,Height=3,Margin=new Thickness(1,0,1,0),CornerRadius=new CornerRadius(1.3),Background=Art.G("64DBFF","B591FF")};
             pulse.Children.Add(b);
         }
-        pod.MouseLeftButtonUp+=(s,e)=>{e.Handled=true;if(pinned)CollapsePod();else{pinned=true;notice=DateTime.MinValue;Expand();}};
+        pod.MouseLeftButtonUp+=(s,e)=>{
+            e.Handled=true;
+            if(details.IsOpen){CollapsePod();return;}
+            if(popup.IsOpen)popup.IsOpen=false;
+            pinned=true;notice=DateTime.MinValue;Expand();
+        };
         pod.MouseEnter+=delegate{if(!pinned&&!details.IsOpen)StretchPod(goal+10);};
         pod.MouseLeave+=delegate{StretchPod(goal);};
         details.PlacementTarget=pod;
@@ -69,7 +75,13 @@ partial class IslandMenu{
         var close=Label("×",19);close.HorizontalAlignment=HorizontalAlignment.Right;close.Cursor=Cursors.Hand;
         close.MouseLeftButtonUp+=delegate{CollapsePod();};
         var track=new Grid();track.Children.Add(song);song.Margin=new Thickness(0,0,25,0);track.Children.Add(close);stack.Children.Add(track);
-        author.Foreground=Art.B("ACAEB9");author.Margin=new Thickness(0,3,0,11);stack.Children.Add(author);
+        sourceLink.Foreground=Art.B("96C8FF");
+        sourceLink.Margin=new Thickness(0,0,0,10);
+        foreach(var link in new[]{song,author,sourceLink}){
+            link.Cursor=Cursors.Hand;
+            link.MouseLeftButtonUp+=(sender,e)=>{e.Handled=true;OpenMediaSource();};
+        }
+        author.Foreground=Art.B("ACAEB9");author.Margin=new Thickness(0,3,0,5);stack.Children.Add(author);stack.Children.Add(sourceLink);
         rail.Height=4;rail.Background=Art.B("FF393943");rail.CornerRadius=new CornerRadius(2);
         progress.Background=Art.G("89E7FF","BAA1FF",0);progress.HorizontalAlignment=HorizontalAlignment.Left;progress.CornerRadius=new CornerRadius(2);rail.Child=progress;stack.Children.Add(rail);
         var buttons=Row();buttons.HorizontalAlignment=HorizontalAlignment.Center;buttons.Margin=new Thickness(0,8,0,0);
@@ -80,7 +92,7 @@ partial class IslandMenu{
             var b=new Border{Width=62,Height=34,Child=glyph,Background=Brushes.Transparent,CornerRadius=new CornerRadius(15),Cursor=Cursors.Hand,ToolTip=i<0?"上一首":i>0?"下一首":"播放 / 暂停"};
             b.MouseEnter+=delegate{b.Background=Art.B("26FFFFFF");};b.MouseLeave+=delegate{b.Background=Brushes.Transparent;};
             b.MouseLeftButtonUp+=async delegate{
-                if(!player.available){Shell.Open(Dock.actions[4]);CollapsePod();return;}
+                if(!player.available){OpenMediaSource();return;}
                 if(!await player.Control(action))Flash("播放器暂不支持此操作");
                 readAgain=DateTime.MinValue;
             };buttons.Children.Add(b);
@@ -90,7 +102,6 @@ partial class IslandMenu{
         live.Tick+=async delegate{
             if(closed||lowered){CollapsePod();return;}
             if(details.IsOpen&&!pinned&&DateTime.UtcNow>until&&!box.IsMouseOver&&!pod.IsMouseOver)CollapsePod();
-            if(pinned&&DateTime.UtcNow>until&&!box.IsMouseOver&&!pod.IsMouseOver)CollapsePod();
             if(DateTime.UtcNow>notice&&flash!=""){flash="";UpdatePod();}
             if(querying||DateTime.UtcNow<readAgain)return;
             querying=true;
@@ -138,9 +149,16 @@ partial class IslandMenu{
         if(goal!=target){goal=target;StretchPod(target);}
         if(!details.IsOpen)return;
         song.Text=!player.available?"暂无正在播放的媒体":player.title==""?"系统媒体":player.title;
-        author.Text=!player.available?"点击下方按钮打开 QQ 音乐":(player.artist!=""?player.artist+"  ·  ":"")+(player.playing?"正在播放":"已暂停");
+        sourceLink.Text="打开 "+(player.available?MediaSource.Name(player.source):"QQ 音乐")+"  ↗";
+        song.ToolTip=author.ToolTip=sourceLink.Text;
+        author.Text=!player.available?"可从这里启动播放器":(player.artist!=""?player.artist+"  ·  ":"")+(player.playing?"正在播放":"已暂停");
         key.Text=player.playing?"\uE769":"\uE768";
         progress.Width=player.length>0?300*Math.Min(1,Math.Max(0,player.position/player.length)):0;
+    }
+    void OpenMediaSource(){
+        string id=player.available?player.source:"qqmusic";
+        CollapsePod();
+        if(!MediaSource.Open(id))Flash("未找到对应播放窗口");
     }
     void Expand(){
         if(!ActivePod()||closingPod||popup.IsOpen)return;

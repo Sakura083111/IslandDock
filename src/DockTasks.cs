@@ -20,25 +20,16 @@ partial class Dock{
     DispatcherTimer edgeTimer;
     int split;
     void InitializeSlots(){
-        for(int i=0;i<WindowList.keys.Length;i++){
-            var s=new Slot(i);builtins.Add(s.key,s);slots.Add(s);
-        }
-        try{
-            if(File.Exists(sortFile))foreach(string key in File.ReadLines(sortFile).Take(512))
-                if(key.Length>0&&key.Length<200&&!order.Contains(key))order.Add(key);
-        }catch{}
-        foreach(var s in slots)if(!order.Contains(s.key))order.Add(s.key);
-        slots.Sort((a,b)=>order.IndexOf(a.key).CompareTo(order.IndexOf(b.key)));
+        RestoreLayout();
+        slots.AddRange(order.Where(builtins.ContainsKey).Select(k=>builtins[k]));
     }
     void WriteOrder(){
-        string tmp=sortFile+".new";
-        try{
-            var keep=new HashSet<string>(slots.Select(x=>x.key));
-            int index=0;
-            for(int i=0;i<order.Count;i++)if(keep.Contains(order[i]))order[i]=slots[index++].key;
-            File.WriteAllLines(tmp,order);
-            if(File.Exists(sortFile))File.Replace(tmp,sortFile,null);else File.Move(tmp,sortFile);
-        }catch{MessageBox.Show("图标位置已调整，但本次未能保存排列。","浮岛 Dock");}
+        var visible=new HashSet<string>(slots.Select(x=>x.key));
+        int index=0;
+        for(int i=0;i<order.Count;i++){
+            if(visible.Contains(order[i]))order[i]=slots[index++].key;
+        }
+        SaveLayout();
     }
     void RefreshApps(){
         if(ending||inMenu||pressed>=0||flight!=null)return;
@@ -50,15 +41,15 @@ partial class Dock{
         var old=slots.ToDictionary(x=>x.key);
         foreach(var group in running){
             if(!order.Contains(group.Key)){
-                int i=order.IndexOf("@downloads");
-                order.Insert(i<0?order.Count:i,group.Key);
+                InsertBeforeUtilities(group.Key);
             }
-            if(!old.ContainsKey(group.Key))old.Add(group.Key,new Slot(group.Value[0]));
+            if(!old.ContainsKey(group.Key)&&!builtins.ContainsKey(group.Key))
+                old.Add(group.Key,new Slot(group.Value[0]));
         }
         var next=new List<Slot>();
         foreach(var key in order){
             if(!builtins.ContainsKey(key)&&!running.ContainsKey(key))continue;
-            var s=old[key];
+            var s=builtins.ContainsKey(key)?builtins[key]:old[key];
             List<AppWindow> win;s.windows=running.TryGetValue(key,out win)?win:new List<AppWindow>();
             next.Add(s);
         }
@@ -97,7 +88,7 @@ partial class Dock{
     void ActivateSlot(Slot item){
         var candidates=item.windows.Where(x=>x.Valid()).ToList();
         if(candidates.Count==0){
-            Sink();if(item.fixedId>=0)Shell.Open(actions[item.fixedId]);
+            Sink();LaunchPinned(item);
             return;
         }
         AppWindow selected=null;
@@ -113,6 +104,7 @@ partial class Dock{
         if(selected!=null)selected.Activate();
     }
     void StartInput(){
+        AcceptAppDrops();
         canvas.MouseLeftButtonDown+=(s,e)=>{Press(e.GetPosition(canvas));if(pressed>=0){canvas.CaptureMouse();e.Handled=true;}};
         canvas.MouseMove+=(s,e)=>{Point p=e.GetPosition(canvas);if(pressed<0)Follow(p);else TrackDrag(p);};
         canvas.MouseLeave+=delegate{if(pressed<0)Magnify(-1);};
@@ -183,8 +175,9 @@ partial class Dock{
     }
     void CancelDrag(){pressed=-1;dragging=false;Build();Place();UpdateDots();}
     void ResetOrder(){
-        order.Clear();order.AddRange(WindowList.keys);
-        foreach(var s in slots)if(!order.Contains(s.key))order.Insert(order.IndexOf("@downloads"),s.key);
+        order.Clear();
+        order.AddRange(WindowList.keys.Where(builtins.ContainsKey));
+        foreach(var s in slots)if(!order.Contains(s.key))InsertBeforeUtilities(s.key);
         slots.Sort((a,b)=>order.IndexOf(a.key).CompareTo(order.IndexOf(b.key)));
         WriteOrder();Build();Place();UpdateDots();
     }
