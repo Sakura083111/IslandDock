@@ -19,7 +19,7 @@ partial class IslandMenu : Window{
     Image battery=StatusIcon("power",27),wifi=StatusIcon("wifi",21),speaker=StatusIcon("sound",20);
     TextBlock percent=Label("",13),date=Label("",14),time=Label("",14,true);
     Popup popup=new Popup{StaysOpen=true,AllowsTransparency=true,Placement=PlacementMode.Bottom,VerticalOffset=5,PopupAnimation=PopupAnimation.Fade};
-    Border current;
+    Border current,windowButton;
     StackPanel body;
     int seq=0,lastPower=-100,lastNet=-100,lastSound=-100;
     bool pending=false;
@@ -56,11 +56,12 @@ partial class IslandMenu : Window{
         var line=new DockPanel{LastChildFill=false,Margin=new Thickness(12,0,12,0)};
         root.Child=line;DockPanel.SetDock(right,System.Windows.Controls.Dock.Right);line.Children.Add(right);line.Children.Add(left);
         var mark=Row();mark.Children.Add(StatusIcon("island",20));
-        var brand=Label("浮岛",14.2,true);brand.Margin=new Thickness(8,0,1,0);mark.Children.Add(brand);
-        Item(left,mark,Island);
-        Item(left,Label("前往"),Go);
-        Item(left,Label("应用"),Apps);
-        Item(left,Label("窗口"),WindowsList);
+        Item(left,mark,Island).ToolTip="浮岛 · 设置与更新";
+        activeName.MaxWidth=148;
+        var activeButton=Item(left,activeName,ActiveMenu);
+        var goButton=Item(left,Label("前往"),Go);
+        var appsButton=Item(left,Label("应用"),Apps);
+        windowButton=Item(left,Label("窗口"),WindowsList);
         var charge=Row();percent.Margin=new Thickness(0,0,5,0);
         charge.Children.Add(percent);charge.Children.Add(battery);
         Item(right,charge,()=>Settings("powersleep"),8);
@@ -76,8 +77,10 @@ partial class IslandMenu : Window{
         popup.Closed+=delegate{ResetPanel();if(current!=null)current.Background=Brushes.Transparent;current=null;};
         SizeChanged+=delegate{
             date.Visibility=ActualWidth<690?Visibility.Collapsed:Visibility.Visible;
-            left.Children[3].Visibility=ActualWidth<510?Visibility.Collapsed:Visibility.Visible;
-            left.Children[2].Visibility=ActualWidth<460?Visibility.Collapsed:Visibility.Visible;
+            activeName.MaxWidth=Math.Max(64,Math.Min(148,ActualWidth*.5-385));
+            activeButton.Visibility=ActualWidth<730||ActualWidth>890&&ActualWidth<990?Visibility.Collapsed:Visibility.Visible;
+            appsButton.Visibility=ActualWidth<620||ActualWidth>890&&ActualWidth<1090?Visibility.Collapsed:Visibility.Visible;
+            goButton.Visibility=ActualWidth<560?Visibility.Collapsed:Visibility.Visible;
         };
         BuildControls(preview);
         Clock();Power();
@@ -89,6 +92,10 @@ partial class IslandMenu : Window{
         Closing+=delegate{Detach();};
         timer.Tick+=delegate{
             Clock();
+            if(target!=IntPtr.Zero&&dock!=null){
+                string name=dock.AppLabel(target,targetPid);
+                if(!String.IsNullOrWhiteSpace(name)&&name!=activeName.Text){activeName.Text=name;activeName.ToolTip=name;}
+            }
             if(popup.IsOpen&&volumeTrack!=null&&!volumeTrack.IsMouseCaptureWithin)ReflectVolume(Status.Audio());
             Power();Scan(++seq%5==0);
             if(seq%12==0&&!registered)PositionBar();
@@ -358,10 +365,19 @@ partial class IslandMenu : Window{
     void Controls(){QuickPanel(2);}
 
     void CalendarMenu(){
-        Begin(266);var now=DateTime.Now;
+        ShowMonth(DateTime.Today);
+    }
+    void ShowMonth(DateTime now){
+        Begin(280);
+        var header=Row();
+        var back=ActionTile(Label("‹",19,true),()=>ShowMonth(now.AddMonths(-1)));
+        var forward=ActionTile(Label("›",19,true),()=>ShowMonth(now.AddMonths(1)));
+        back.ToolTip="上个月";forward.ToolTip="下个月";
+        var today=ActionTile(Label("今天",13,true),()=>ShowMonth(DateTime.Today));
+        header.Children.Add(back);header.Children.Add(today);header.Children.Add(forward);
         var first=new DateTime(now.Year,now.Month,1);
         var title=Label(now.ToString("yyyy 年 M 月"),15,true);
-        title.Margin=new Thickness(12,9,0,10);body.Children.Add(title);
+        title.Margin=new Thickness(12,9,0,10);body.Children.Add(Pair(title,header));
         var grid=new UniformGrid{Columns=7,Margin=new Thickness(7,0,7,6)};
         foreach(char d in "一二三四五六日"){
             var l=Label(d.ToString(),12);l.HorizontalAlignment=HorizontalAlignment.Center;l.Opacity=.65;grid.Children.Add(l);
@@ -370,7 +386,7 @@ partial class IslandMenu : Window{
         for(int i=0;i<42;i++){
             var day=first.AddDays(i-offset);var l=Label(day.Day.ToString(),13);l.HorizontalAlignment=HorizontalAlignment.Center;
             if(day.Month!=now.Month)l.Opacity=.32;
-            grid.Children.Add(new Border{CornerRadius=new CornerRadius(14),Width=28,Height=28,Margin=new Thickness(0,1,0,1),Background=day==now.Date?Art.B("2884F6"):Brushes.Transparent,Child=l});
+            grid.Children.Add(new Border{CornerRadius=new CornerRadius(14),Width=28,Height=28,Margin=new Thickness(0,1,0,1),Background=day==DateTime.Today?Art.B("FFFF514B"):Brushes.Transparent,Child=l});
         }
         body.Children.Add(grid);Rule();Link("日期和时间设置…",()=>Settings("dateandtime"));End();
     }

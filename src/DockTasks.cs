@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.Windows.Automation;
 
@@ -85,10 +86,25 @@ partial class Dock{
         double center=centers[active]+motions[active].offset.X;
         Canvas.SetLeft(tag,Math.Max(4,Math.Min(Width-tag.DesiredSize.Width-4,center-tag.DesiredSize.Width/2)));
     }
+    void LaunchBounce(Slot item){
+        int index=slots.IndexOf(item);
+        if(index<0||item.fixedId==0||item.fixedId==1||item.fixedId>=9||!SystemParameters.ClientAreaAnimation)return;
+        var motion=new TranslateTransform();
+        var transforms=((TransformGroup)icons[index].RenderTransform).Children;
+        if(transforms.Count>2)transforms.RemoveAt(2);
+        transforms.Add(motion);
+        var a=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
+        double[] heights={0,-.39,0,-.13,0};
+        int[] times={0,185,360,465,580};
+        for(int j=0;j<times.Length;j++)
+            a.KeyFrames.Add(new EasingDoubleKeyFrame(icon*heights[j],KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(times[j])),
+                new QuadraticEase{EasingMode=j%2==1?EasingMode.EaseOut:EasingMode.EaseIn}));
+        motion.BeginAnimation(TranslateTransform.YProperty,a);
+    }
     void ActivateSlot(Slot item){
         var candidates=item.windows.Where(x=>x.Valid()).ToList();
         if(candidates.Count==0){
-            Sink();LaunchPinned(item);
+            Sink();LaunchBounce(item);LaunchPinned(item);
             return;
         }
         AppWindow selected=null;

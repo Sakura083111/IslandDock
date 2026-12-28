@@ -75,7 +75,7 @@ partial class IslandMenu {
         var row=Row();
         string[] colors={"FF5F57","FEBC2E","28C840"};
         string[] gloss={"FF8881","FFD467","5ADC6A"};
-        string[] labels={"关闭窗口","最小化","切换全屏，悬停或右键选择最大化"};
+        string[] labels={"关闭窗口","最小化","切换全屏，悬停或右键选择平铺或最大化"};
         for(int i=0;i<3;i++){
             int k=i;
             var item=new Border{Width=22,Height=23,Background=Brushes.Transparent,Cursor=Cursors.Hand,CornerRadius=new CornerRadius(5)};
@@ -108,6 +108,7 @@ partial class IslandMenu {
     string FullText(){return (fullscreen.ContainsKey(target)||IsStudio(target)&&Dock.IsFullscreenApp(target))?"退出全屏":Dock.IsFullscreenApp(target)?"应用已全屏":"进入全屏";}
     void WindowCommands(){
         if(!ValidTarget(target))return;
+        AddLayouts(body);
         if(fullscreen.ContainsKey(target)||IsStudio(target)||!Dock.IsFullscreenApp(target))Link(FullText(),()=>Command(2));
         if(CanZoom())Link(ZoomText(),()=>Command(3));
         if((Shell.GetWindowLong(target,-16)&miniBox)!=0)Link("最小化",()=>Command(1));
@@ -116,7 +117,8 @@ partial class IslandMenu {
     void OpenChoices(Border anchor){
         if(!ValidTarget(target)||popup.IsOpen)return;
         CollapsePod();
-        var panel=new StackPanel{Width=178};
+        var panel=new StackPanel{Width=236};
+        AddLayouts(panel);
         for(int i=0;i<2;i++){
             int action=i+2;
             bool enabled=i==0?(fullscreen.ContainsKey(target)||IsStudio(target)||!Dock.IsFullscreenApp(target)):CanZoom();
@@ -373,6 +375,10 @@ partial class IslandMenu {
         if(w!=target||(w!=IntPtr.Zero&&Id(w)!=targetPid)){
             ReleaseCaption();CloseChoices();downDot=null;
             target=w;targetPid=w==IntPtr.Zero?0:Id(w);recheck=0;lastRejected=IntPtr.Zero;
+            if(popup.IsOpen&&current!=null&&(current.Child==activeName||current==windowButton))popup.IsOpen=false;
+            UpdateName();
+            foreach(var id in new List<IntPtr>(untiled.Keys))
+                if(!IsWindow(id)||Id(id)!=untiled[id].pid)untiled.Remove(id);
         }
         if(w!=IntPtr.Zero&&!full&&fullscreen.ContainsKey(w)&&Millis()>fullCheck){
             ExitFull(w);Flash("窗口已还原");

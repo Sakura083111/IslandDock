@@ -62,3 +62,23 @@ try{
     [IO.File]::Delete((Join-Path $dir 'dock-layout.json'))
     [IO.Directory]::Delete($dir)
 }
+
+# Half and quarter layouts share exact edges even at fractional DPI.
+$menu=$asm.GetType('IslandMenu',$true)
+$rect=$menu.GetNestedType('RECT',[Reflection.BindingFlags]'NonPublic')
+$region=$menu.GetMethod('Region',$static)
+foreach($left in @(0,-1921)){
+    $area=[Activator]::CreateInstance($rect)
+    $area.x=$left;$area.r=$left+1921;$area.y=47;$area.b=1014
+    $boxes=0..7|ForEach-Object {$region.Invoke($null,@($area,[int]$_))}
+    foreach($set in @(@(0,1),@(2,3),@(4,5,6,7))){
+        $sum=0
+        foreach($i in $set){
+            $b=$boxes[$i]
+            if($b.x -lt $area.x -or $b.r -gt $area.r -or $b.y -lt $area.y -or $b.b -gt $area.b){throw 'Outside work area'}
+            $sum+=($b.r-$b.x)*($b.b-$b.y)
+        }
+        Assert-Desktop ($sum -eq 1921*967) "area $left / $set"
+    }
+    Assert-Desktop ($boxes[4].r -eq $boxes[5].x -and $boxes[4].b -eq $boxes[6].y -and $boxes[7].x -eq $boxes[6].r -and $boxes[7].y -eq $boxes[5].b) 'shared edges'
+}
