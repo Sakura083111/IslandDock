@@ -14,13 +14,16 @@ partial class Dock {
     [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr hwnd);
 
     const int overviewKey=0x711,stageKey=0x712;
-    internal bool overviewShortcut,stageShortcut;
+    internal string overviewShortcut,stageShortcut;
     WindowDeck overview,strip;
     readonly DispatcherTimer stageTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(155)};
     internal bool Staging{get{return stageTimer.IsEnabled;}}
     void SetupDesktops(){
-        overviewShortcut=RegisterHotKey(h,overviewKey,0x4003,0x26);
-        stageShortcut=RegisterHotKey(h,stageKey,0x4003,0x53);
+        if(RegisterHotKey(h,overviewKey,0x4003,0x26))overviewShortcut="Ctrl + Alt + ↑";
+        else if(RegisterHotKey(h,overviewKey,0x4003,0x4D))overviewShortcut="Ctrl + Alt + M";
+        else if(RegisterHotKey(h,overviewKey,0x4007,0x4D))overviewShortcut="Ctrl + Alt + Shift + M";
+        if(RegisterHotKey(h,stageKey,0x4003,0x53))stageShortcut="Ctrl + Alt + S";
+        else if(RegisterHotKey(h,stageKey,0x4007,0x53))stageShortcut="Ctrl + Alt + Shift + S";
         stageTimer.Tick+=delegate{StageTick();};
     }
     void DesktopKey(IntPtr key){
@@ -29,8 +32,8 @@ partial class Dock {
         if(key==(IntPtr)stageKey)ToggleStage();
     }
     void FinishDesktops(){
-        if(overviewShortcut)UnregisterHotKey(h,overviewKey);
-        if(stageShortcut)UnregisterHotKey(h,stageKey);
+        if(overviewShortcut!=null)UnregisterHotKey(h,overviewKey);
+        if(stageShortcut!=null)UnregisterHotKey(h,stageKey);
         if(overview!=null)overview.Close();
         StopStage();
     }
@@ -150,8 +153,8 @@ partial class Dock {
 partial class IslandMenu {
     void DesktopActions(){
         if(dock==null)return;
-        Link("调度中心"+(dock.overviewShortcut?"     Ctrl + Alt + ↑":""),dock.Overview);
-        Link((dock.Staging?"关闭":"开启")+"台前调度"+(dock.stageShortcut?"     Ctrl + Alt + S":""),dock.ToggleStage);
+        Link("调度中心"+"     "+dock.overviewShortcut,dock.Overview);
+        Link((dock.Staging?"关闭":"开启")+"台前调度"+"     "+dock.stageShortcut,dock.ToggleStage);
         if(dock.HasGroup)Link("解散台前调度编组",dock.Separate);
         Rule();
     }
