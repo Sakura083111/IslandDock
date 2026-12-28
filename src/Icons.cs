@@ -22,7 +22,7 @@ static class Art{
         Circle(d,"177F49",-6,-3,2);Circle(d,"177F49",6,-3,2);
         d.Pop();d.Pop();
     }
-    public static ImageSource Icon(int i){
+    public static ImageSource Icon(int i,string path=null){
         var v=new DrawingGroup();
         using(var d=v.Open()){
             d.DrawRectangle(Brushes.Transparent,null,new Rect(0,0,64,64));
@@ -54,9 +54,15 @@ static class Art{
                 d.DrawEllipse(B("24C651"),null,new Point(41,39),16.6,14.1);
                 Bubble(d,42,40,.84,true);break;
             case 4:
-                d.DrawGeometry(G("60F799","00C887"),null,shape);
-                Circle(d,"FFDE46",31,36,19.5);
-                PathFill(d,G("FFFFFF","FFFBE8"),"M34 10 Q39 9 39 14 C40 22 55 22 49 35 C47 27 41 30 36 24 L34 39 C32 50 14 48 19 38 Q21 33 28 34 L31 14 Q31 11 34 10Z");
+                // Match the installed player, including custom installations.
+                var music=WindowList.MusicIcon(path);
+                d.DrawGeometry(G("FFFFFF","F6F7F0"),null,shape);
+                d.DrawEllipse(B("19BB9415"),null,new Point(32,33.6),25.6,25.6);
+                if(music!=null)d.DrawImage(music,new Rect(6,6,52,52));
+                else{
+                    Circle(d,"FFDF00",32,32.5,25.2);
+                    PathFill(d,G("0BCBC2","0DB95B"),"M39.5 6 Q37 15 31 20 L42 39 C49 52 31 61 24 50 C19 41 27 32 36 35 L23 13 Q22 11 25 11 Q34 10 39.5 6Z");
+                }
                 break;
             case 5:
                 for(int k=0;k<6;k++){d.PushTransform(new RotateTransform(60*k,32,32));Line(d,"16191F",3.5,"M25.25 35.9 V21.6 L34.65 16.2 A12 12 0 0 1 51.74 31.8");d.Pop();}

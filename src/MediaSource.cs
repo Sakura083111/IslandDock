@@ -29,12 +29,10 @@ static class MediaSource {
         }
     }
     internal static bool OpenQQ(){
-        foreach(string link in new[]{Dock.actions[4],Shell.Desktop("QQ音乐",false),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),@"腾讯软件\QQ音乐\QQ音乐.lnk"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),@"腾讯软件\QQ音乐\QQ音乐.lnk")}){
-            if(File.Exists(link)){Shell.Open(link);return true;}
-        }
-        return false;
+        var path=Dock.actions[4];
+        if(!File.Exists(path))return false;
+        Shell.Open(path);
+        return true;
     }
     internal static AppWindow Find(string id,List<AppWindow> apps){
         if(String.IsNullOrWhiteSpace(id))return null;

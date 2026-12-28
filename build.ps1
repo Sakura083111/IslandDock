@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([switch]$ManagedOnly, [string]$Version = '0.3.0')
+param([switch]$ManagedOnly, [string]$Version = '0.3.1')
 $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot 'src'
 $output = Join-Path $PSScriptRoot 'dist'

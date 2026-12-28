@@ -149,7 +149,7 @@ partial class IslandMenu{
         if(goal!=target){goal=target;StretchPod(target);}
         if(!details.IsOpen)return;
         song.Text=!player.available?"暂无正在播放的媒体":player.title==""?"系统媒体":player.title;
-        sourceLink.Text="打开 "+(player.available?MediaSource.Name(player.source):"QQ 音乐")+"  ↗";
+        sourceLink.Text="打开 "+(player.available?MediaSource.Name(player.source):Dock.actions[4]!=null?"QQ 音乐":"所有应用")+"  ↗";
         song.ToolTip=author.ToolTip=sourceLink.Text;
         author.Text=!player.available?"可从这里启动播放器":(player.artist!=""?player.artist+"  ·  ":"")+(player.playing?"正在播放":"已暂停");
         key.Text=player.playing?"\uE769":"\uE768";
@@ -158,7 +158,9 @@ partial class IslandMenu{
     void OpenMediaSource(){
         string id=player.available?player.source:"qqmusic";
         CollapsePod();
-        if(!MediaSource.Open(id))Flash("未找到对应播放窗口");
+        if(!MediaSource.Open(id)){
+            if(!player.available)Shell.Open(Dock.actions[1]);else Flash("未找到对应播放窗口");
+        }
     }
     void Expand(){
         if(!ActivePod()||closingPod||popup.IsOpen)return;

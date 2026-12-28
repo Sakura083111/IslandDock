@@ -48,6 +48,10 @@ jobs:
         shell: powershell
         run: .\tests\Updates.ps1
 
+      - name: Test desktop defaults and widget destinations
+        shell: powershell
+        run: .\tests\Desktop.ps1
+
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: IslandDock-x64-${{ github.sha }}

@@ -30,13 +30,6 @@ partial class Dock {
         int index=order.FindIndex(k=>k=="@downloads"||k=="@trash");
         order.Insert(index<0?order.Count:index,key);
     }
-    void DefaultPins(){
-        builtins.Clear();
-        for(int i=0;i<WindowList.keys.Length;i++){
-            var slot=new Slot(i);
-            builtins.Add(slot.key,slot);
-        }
-    }
     static bool LocalApp(string path){
         if(String.IsNullOrWhiteSpace(path)||path.Length<4||path[1]!=':'||path[2]!='\\')return false;
         string ext=Path.GetExtension(path);
@@ -49,23 +42,24 @@ partial class Dock {
     }
     static Slot FromPin(PinEntry pin){
         int id=Array.IndexOf(WindowList.keys,pin.key);
-        if(String.IsNullOrEmpty(pin.launcher))return id<0?null:new Slot(id);
+        if(String.IsNullOrEmpty(pin.launcher))return id<0||actions[id]==null?null:new Slot(id);
         bool store=StoreApp(pin.launcher);
         if(!store&&!LocalApp(pin.launcher)&&pin.launcher!="ms-settings:")return null;
         string iconPath=LocalApp(pin.iconPath)?pin.iconPath:null;
         var app=new AppWindow{key=pin.key,exe=pin.key,title=pin.label??pin.key,path=iconPath,
             appId=store?pin.launcher.Substring(appsFolder.Length):null};
-        var slot=id>=0?new Slot(id):new Slot(app);
+        var slot=id>=0?new Slot(id,iconPath):new Slot(app);
         slot.launcher=pin.launcher;
         slot.iconPath=iconPath;
         if(!String.IsNullOrWhiteSpace(pin.label))slot.label=pin.label;
         return slot;
     }
     void RestoreLayout(){
-        DefaultPins();
         try{
             if(File.Exists(layoutPath)){
                 var layout=new JavaScriptSerializer().Deserialize<Layout>(File.ReadAllText(layoutPath));
+                var browser=Browser();
+                browserKey=browser==null?null:WindowList.Map(Path.GetFileNameWithoutExtension(browser).ToLowerInvariant());
                 builtins.Clear();
                 foreach(var pin in layout.pins){
                     if(pin==null||String.IsNullOrEmpty(pin.key)||pin.key=="@apps")continue;
@@ -74,16 +68,15 @@ partial class Dock {
                 }
                 builtins["@apps"]=new Slot(1);
                 order.AddRange(layout.order.Where(k=>!String.IsNullOrEmpty(k)).Distinct());
-            }else if(File.Exists(sortFile)){
-                order.AddRange(File.ReadLines(sortFile).Where(k=>k.Length>0).Distinct());
+            }else{
+                DefaultPins();
+                if(File.Exists(sortFile))order.AddRange(File.ReadLines(sortFile).Where(k=>k.Length>0).Distinct());
             }
         }catch{
             DefaultPins();
             order.Clear();
         }
-        foreach(string key in WindowList.keys)
-            if(builtins.ContainsKey(key)&&!order.Contains(key))order.Add(key);
-        foreach(string key in builtins.Keys)if(!order.Contains(key))InsertBeforeUtilities(key);
+        AddDefaultsInOrder();
     }
     void SaveLayout(){
         var layout=new Layout{order=order};
@@ -94,9 +87,10 @@ partial class Dock {
     }
     void ResetPins(){
         if(MessageBox.Show("恢复默认常驻应用和图标顺序？","浮岛 Dock",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
+        actions=DiscoverApps();
         DefaultPins();
         order.Clear();
-        order.AddRange(WindowList.keys);
+        AddDefaultsInOrder();
         RefreshApps();
         SaveLayout();
     }

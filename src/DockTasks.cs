@@ -176,7 +176,7 @@ partial class Dock{
     void CancelDrag(){pressed=-1;dragging=false;Build();Place();UpdateDots();}
     void ResetOrder(){
         order.Clear();
-        order.AddRange(WindowList.keys.Where(builtins.ContainsKey));
+        AddDefaultsInOrder();
         foreach(var s in slots)if(!order.Contains(s.key))InsertBeforeUtilities(s.key);
         slots.Sort((a,b)=>order.IndexOf(a.key).CompareTo(order.IndexOf(b.key)));
         WriteOrder();Build();Place();UpdateDots();

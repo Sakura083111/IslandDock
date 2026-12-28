@@ -48,7 +48,7 @@ class Tile : Window{
     int index;string pos;
     const int edge=158;
     IntPtr h;
-    bool drag,done,loading;
+    bool drag,moved,done,loading;
     Point origin,original;
     Canvas panel=new Canvas{Width=edge,Height=edge};
     DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
@@ -67,6 +67,34 @@ class Tile : Window{
         if(index==0||done)return;
         last="";surface.Background=Tint();
         if(index==2&&weather!=null)Weather(weather);else Draw();
+    }
+    internal static string WebPage(int card,WeatherCity city){
+        switch(card){
+            case 0:return "https://time.now/zh/";
+            case 1:return "https://www.haorili.cn/";
+            case 2:
+                if(city==null||!city.Valid())return null;
+                return String.Format(CultureInfo.InvariantCulture,
+                    "https://www.windy.com/{0:0.0####}/{1:0.0####}",city.latitude,city.longitude);
+            case 3:return "https://support.microsoft.com/zh-cn/windows/experience/power-battery/battery-saving-tips-for-windows";
+            default:return null;
+        }
+    }
+    internal static bool IsDrag(Vector delta){
+        return Math.Abs(delta.X)>=SystemParameters.MinimumHorizontalDragDistance||
+            Math.Abs(delta.Y)>=SystemParameters.MinimumVerticalDragDistance;
+    }
+    void MoveCard(MouseEventArgs e){
+        if(!drag||done)return;
+        var fromScreen=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
+        var offset=fromScreen.Transform(PointToScreen(e.GetPosition(this))-origin);
+        moved=moved||IsDrag(offset);
+        if(moved)Position(original.X+offset.X,original.Y+offset.Y);
+    }
+    void Visit(){
+        string url=WebPage(index,WeatherCity.Current);
+        if(url!=null)Shell.Open(url);
+        else if(index==2)ChooseCity();
     }
     public Tile(int id,string file){
         index=id;pos=file;Title="浮岛 · "+Cards.names[id];
@@ -91,27 +119,26 @@ class Tile : Window{
             backdrop.Order();
             Draw();
         };
+        surface.Cursor=Cursors.Hand;
+        surface.ToolTip=new[]{"单击查看世界时钟 · Time.now","单击查看万年历 · 好日历","单击选择天气城市","单击查看节电技巧 · Microsoft"}[id];
         MouseLeftButtonDown+=(s,e)=>{
-            if(e.ClickCount==2){
-                drag=false;ReleaseMouseCapture();
-                if(id==2){if(WeatherCity.Current==null)ChooseCity();else Refresh(true);}
-                else if(id==3)Shell.Open("ms-settings:powersleep");
-                else if(id==1)Shell.Open("ms-settings:dateandtime");
-                else Shell.Open("ms-clock:");
-                return;
-            }
-            drag=true;origin=PointToScreen(e.GetPosition(this));original=new Point(Left,Top);CaptureMouse();
+            if(e.ClickCount>1)return;
+            moved=false;
+            origin=PointToScreen(e.GetPosition(this));
+            original=new Point(Left,Top);
+            drag=CaptureMouse();
         };
         MouseMove+=(s,e)=>{
             surface.Reflect(e.GetPosition(surface));
-            if(!drag||e.LeftButton!=MouseButtonState.Pressed)return;
-            var d=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice.Transform(PointToScreen(e.GetPosition(this))-origin);
-            Position(original.X+d.X,original.Y+d.Y);
+            if(e.LeftButton==MouseButtonState.Pressed)MoveCard(e);
         };
         MouseLeave+=delegate{surface.Reflect(new Point(-1,-1));};
-        MouseLeftButtonUp+=delegate{
-            if(!drag)return;drag=false;ReleaseMouseCapture();Glass.Bottom(h);backdrop.Order();
-            if(Math.Abs(original.X-Left)+Math.Abs(original.Y-Top)>2)File.WriteAllText(pos,(int)Left+","+(int)Top);
+        MouseLeftButtonUp+=(s,e)=>{
+            if(!drag)return;
+            MoveCard(e);
+            drag=false;ReleaseMouseCapture();Glass.Bottom(h);backdrop.Order();
+            if(!moved){Visit();return;}
+            if(original.X!=Left||original.Y!=Top)File.WriteAllText(pos,(int)Left+","+(int)Top);
         };
         LostMouseCapture+=delegate{drag=false;};
         MouseRightButtonUp+=delegate{
@@ -120,7 +147,17 @@ class Tile : Window{
                 var city=new MenuItem{Header="选择天气城市…"};
                 city.Click+=delegate{Dispatcher.BeginInvoke(new Action(ChooseCity));};
                 menu.Items.Add(city);
+                if(WeatherCity.Current!=null){
+                    var reload=new MenuItem{Header="刷新天气",IsEnabled=!loading};
+                    reload.Click+=delegate{Refresh(true);};
+                    menu.Items.Add(reload);
+                }
+            }else{
+                var system=new MenuItem{Header=id==0?"打开 Windows 时钟":id==1?"日期和时间设置…":"电源和电池设置…"};
+                system.Click+=delegate{Shell.Open(id==0?"ms-clock:":id==1?"ms-settings:dateandtime":"ms-settings:powersleep");};
+                menu.Items.Add(system);
             }
+            menu.Items.Add(new Separator());
             var style=new MenuItem{Header="深色壁纸模式",IsChecked=Cards.night};
             style.Click+=delegate{Cards.SwitchContrast();};menu.Items.Add(style);
             menu.Items.Add(new Separator());
@@ -242,9 +279,9 @@ class Tile : Window{
             panel.Children.Clear();
             Text("天气",16,12,16,true);
             Text("＋",0,37,36,false,"FFFFFF",158);
-            Text("双击选择城市",0,95,15,true,"FFFFFF",158);
+            Text("单击选择城市",0,95,15,true,"FFFFFF",158);
             Text("Open-Meteo",0,126,11,false,"DDFFFFFF",158);
-            panel.ToolTip="双击搜索城市";
+            surface.ToolTip="单击搜索城市";
             return;
         }
         loading=true;
@@ -276,6 +313,6 @@ class Tile : Window{
         }
         Text(w.description,16,89,14,true);Text(w.range,16,110,12.5,true);
         Text("Open-Meteo   "+w.stamp,16,132,10,false,"DDFFFFFF");
-        panel.ToolTip=w.city+" · Open-Meteo\n双击刷新，右键换城市";
+        surface.ToolTip=w.city+" · Open-Meteo\n单击在 Windy 查看预报，右键刷新或换城市";
     }
 }

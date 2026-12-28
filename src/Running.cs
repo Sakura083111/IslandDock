@@ -130,7 +130,18 @@ static class WindowList{
         try{var b=Imaging.CreateBitmapSourceFromHIcon(icon,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());b.Freeze();return b;}
         catch{return null;}
     }
+    internal static BitmapSource MusicIcon(string file){
+        if(String.IsNullOrEmpty(file)||!File.Exists(file))return null;
+        IntPtr icon=IntPtr.Zero;
+        try{
+            uint index;
+            PrivateExtractIcons(file,0,256,256,out icon,out index,1,0);
+            return Bitmap(icon);
+        }catch{return null;}
+        finally{if(icon!=IntPtr.Zero)DestroyIcon(icon);}
+    }
     public static ImageSource Picture(AppWindow app){
+        if(app.key=="qqmusic")return Art.Icon(4,Dock.actions[4]??app.path);
         BitmapSource b=Packaged.Icon(app.appId);
         try{
             IntPtr h=IntPtr.Zero;
@@ -182,8 +193,8 @@ class Slot{
     public ImageSource image;
     public string launcher,iconPath;
     public List<AppWindow> windows=new List<AppWindow>();
-    public Slot(int n){key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;image=Art.Icon(n);}
-    public Slot(AppWindow w){key=w.key;label=WindowList.Name(w);fixedId=-1;image=WindowList.Picture(w);}
+    public Slot(int n,string path=null){key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;image=Art.Icon(n,path??Dock.actions[n]);}
+    public Slot(AppWindow w){key=w.key;label=key=="qqmusic"?Dock.labels[4]:WindowList.Name(w);fixedId=-1;image=WindowList.Picture(w);}
 }
 
 static class Residents{
