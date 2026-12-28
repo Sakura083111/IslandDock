@@ -83,7 +83,7 @@ static class Shell {
             return TrackPopupMenu(m,0x100|0x20|4|2,p.x,p.y,0,w,IntPtr.Zero);
         }finally{DestroyMenu(m);}
     }
-    public static int Menu(IntPtr w,Slot item,bool pinned){
+    public static int Menu(IntPtr w,Slot item,bool pinned,string updateLabel){
         POINT pt;GetCursorPos(out pt);
         IntPtr m=CreatePopupMenu();
         try{
@@ -109,6 +109,7 @@ static class Shell {
             AppendMenu(m,0,3,"所有应用");
             AppendMenu(m,0x800,0,null);
             AppendMenu(m,0,4,"小号图标"+(File.Exists(Path.Combine(root,"compact"))?"   ✓":""));
+            AppendMenu(m,0,18,updateLabel);
             AppendMenu(m,0,5,"本次退出 Dock");
             AppendMenu(m,0,6,"还原桌面并关闭自启动…");
             SetForegroundWindow(w);

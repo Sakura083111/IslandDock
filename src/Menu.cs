@@ -153,7 +153,8 @@ partial class IslandMenu : Window{
     }
     void Rule(){body.Children.Add(new Border{Height=1,Margin=new Thickness(9,4,9,4),Background=Art.B("30FFFFFF")});}
     void Island(){
-        Begin();Link("关于这台电脑",()=>Settings("about"));Link("系统设置…",()=>Settings(""));Rule();
+        Begin();if(dock!=null)Link(dock.UpdateLabel,dock.Updates);
+        Link("关于这台电脑",()=>Settings("about"));Link("系统设置…",()=>Settings(""));Rule();
         Link(File.Exists(noIsland)?"开启灵动岛":"关闭灵动岛",()=>{if(File.Exists(noIsland))File.Delete(noIsland);else File.WriteAllText(noIsland,"1");SetPod();});
         Rule();
         for(int i=0;i<4;i++){int k=i;Link((Cards.On(i)?"✓   ":"      ")+Cards.names[i],()=>Cards.Toggle(k));}

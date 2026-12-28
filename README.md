@@ -8,15 +8,23 @@
 
 1. 打开 [GitHub Releases](https://github.com/Sakura083111/IslandDock/releases/latest)，展开 **Assets**，下载 `IslandDock-Setup-*-x64.exe`。
 2. 在 Windows 11 x64 上运行安装程序。安装后可直接启动 IslandDock，也可以从开始菜单再次打开。
-3. 更新或卸载前，请从 Dock 右键菜单退出。卸载入口在 **设置 → 应用 → 已安装的应用 → IslandDock**。
+3. 使用旧版安装包手动升级或卸载前，请从 Dock 右键菜单退出。卸载入口在 **设置 → 应用 → 已安装的应用 → IslandDock**。
 
 安装只针对当前 Windows 账户，无需管理员权限。安装包目前没有代码签名，Windows 可能提示未知发布者。发布页附有 `SHA256SUMS.txt` 供核对。
 
 首次运行会预留上下栏空间，并默认隐藏桌面图标。右键 Dock 可显示桌面图标或退出。安装时可勾选天气，首次使用时双击天气卡片选择城市。详见[隐私政策](PRIVACY.md)。
 
+## 软件内更新
+
+从 v0.3.0 开始，浮岛会每天在后台检查一次 GitHub 最新正式版。发现新版后点 **立即更新**，浮岛会下载、校验并自动重启，保留常驻区、天气城市、小组件位置和自启动等设置。全屏时会推迟显示提示。**v0.1.0 和 v0.2.0 用户需要先手动安装一次 v0.3.0 或更高版本。**
+
+- 手动检查或关闭自动检查，请点左上角 **浮岛 → 检查更新…**，也可右键 Dock 进入。关闭后仍可手动检查。
+- 检查仅获取发布信息。只有点击更新后才会下载安装包。下载或校验失败时保留当前版本，可在更新窗口重试。
+- 使用 GitHub 提供的 SHA-256 验证下载完整性。该校验与发布者的数字签名不同，请只安装你信任的版本。
+
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.2.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.3.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
 ## 功能
 
@@ -47,6 +55,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 将构建生成的 `IslandDock.exe` 和 `IslandGlass.dll` 放在同一目录。若只需要使用备用玻璃效果，为构建命令加上 `-ManagedOnly` 即可仅编译主程序。
 
 如需自己打包安装程序，准备 [NSIS](https://nsis.sourceforge.io/Download)，在同一个 x64 构建环境运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1`。
+
+### 发布可自动更新的版本
+
+将 build.ps1 和 package.ps1 的默认版本同步为新的三段数字版本。使用仓库的打包脚本生成安装器并运行 tests/Updates.ps1。发布时使用对应的 v主版本.次版本.修订号 标签，将原名为 IslandDock-Setup-版本号-x64.exe 的安装包和 SHA256SUMS.txt 上传到 Sakura083111/IslandDock 的同一 GitHub Release，设为 Latest 正式版。不要替换同一版本下的附件，请递增版本号再发布。
+
+更新器只接受官方仓库中与标签匹配、有 GitHub SHA-256 摘要的 x64 安装包。安装器需要保留现有的 /ISLANDUPDATE 握手流程，先准备新文件，等旧进程退出后再替换和重启。
 
 ## 使用和退出
 

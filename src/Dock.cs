@@ -131,7 +131,7 @@ partial class Dock : Window {
         canvas.MouseMove+=(s,e)=>{if(plate!=null&&plate.IsLoaded)plate.Reflect(e.GetPosition(plate));};
         canvas.MouseLeave+=delegate{if(plate!=null)plate.Reflect(new Point(-1,-1));};
         LocationChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};
-        Closing+=delegate{ending=true;StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
+        Closing+=delegate{ending=true;StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
         SourceInitialized+=delegate{
             h=new WindowInteropHelper(this).Handle;
             Shell.SetWindowLong(h,-20,Shell.GetWindowLong(h,-20)|0x08000080);
@@ -145,7 +145,7 @@ partial class Dock : Window {
             Cards.Start();
             lastIcons=Shell.Visible();
             if(lastIcons==true&&!File.Exists(shownFile)){Shell.Icons(false);lastIcons=Shell.Visible();}
-            StartGenie();RefreshApps();edgeTimer.Start();
+            StartGenie();RefreshApps();edgeTimer.Start();StartUpdates();
             var t=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(780)};
             t.Tick+=delegate{
                 if(stop.WaitOne(0)){t.Stop();Restore();Close();return;}
@@ -166,7 +166,7 @@ partial class Dock : Window {
             if(inMenu||pressed>=0)return;
             int index=Index(e.GetPosition(canvas));Slot item=index>=0?slots[index]:null;
             Magnify(-1);inMenu=true;
-            int n=Shell.Menu(h,item,item!=null&&builtins.ContainsKey(item.key));inMenu=false;Sink();
+            int n=Shell.Menu(h,item,item!=null&&builtins.ContainsKey(item.key),UpdateLabel);inMenu=false;Sink();
             if(n>=100&&item!=null&&n-100<item.windows.Count){item.windows[n-100].Activate();return;}
             switch(n){
                 case 1: bool show=Shell.Visible()!=true;if(Shell.Icons(show)){Remember(show);lastIcons=show;}break;
@@ -183,6 +183,7 @@ partial class Dock : Window {
                 case 15: if(item!=null)ToggleSlot(item);break;
                 case 16: PickApps();break;
                 case 17: ResetPins();break;
+                case 18: Updates();break;
                 case 12: ToggleGenie();break;
                 case 13: ChangePin(false);break;
                 case 14: ChangePin(true);break;
