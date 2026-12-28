@@ -67,7 +67,8 @@ partial class Dock {
         }catch(Exception ex){
             checkAfter=DateTime.UtcNow.AddHours(2);
             if(updateWindow!=null)updateWindow.Error(ex is InvalidDataException?
-                "发布信息不完整或缺少可信的校验值，请稍后重试。":"无法连接 GitHub，请检查网络后重试。");
+                "发布信息或校验文件不匹配，已停止更新。":DockRelease.ApiRetry>DateTime.UtcNow?
+                "发布附件暂时不可用，备用接口限流至 "+DockRelease.ApiRetry.ToLocalTime().ToString("HH:mm")+"。可从发布说明下载。":"无法连接 GitHub，请检查网络后重试。");
         }finally{checkingUpdate=false;}
     }
     async void InstallRelease(){
@@ -122,6 +123,14 @@ sealed class UpdateWindow : Window {
         notes.Click+=delegate{Shell.Open(DockRelease.Repo+"/releases/latest");};
         DockPanel.SetDock(notes,System.Windows.Controls.Dock.Right);
         settings.Children.Add(notes);settings.Children.Add(auto);stack.Children.Add(settings);
+        var direct=new CheckBox{Content="连接失败时允许直连 GitHub 发布附件",Foreground=Brushes.White,
+            IsChecked=File.Exists(DockRelease.DirectFlag),Margin=new Thickness(0,-6,0,16),
+            ToolTip="仅在系统网络连接失败时重试。GitHub 将看到直连出口 IP。"};
+        direct.Click+=delegate{
+            try{if(direct.IsChecked==true)File.WriteAllText(DockRelease.DirectFlag,"1");else File.Delete(DockRelease.DirectFlag);}
+            catch{direct.IsChecked=File.Exists(DockRelease.DirectFlag);MessageBox.Show(this,"无法保存网络设置。",Title);}
+        };
+        stack.Children.Add(direct);
         auto.IsChecked=!File.Exists(Dock.NoUpdates);
         auto.Click+=delegate{
             try{if(auto.IsChecked==true)File.Delete(Dock.NoUpdates);else File.WriteAllText(Dock.NoUpdates,"1");}

@@ -53,6 +53,26 @@ try{
     }finally{$stream.Dispose()}
 }finally{[IO.File]::Delete($file)}
 'PASS version order, drafts, pre-releases, invalid URLs, incomplete assets and corrupt packages'
+$manifest=$type.GetMethod('ParseSums',$static)
+$redirect='https://github.com/Sakura083111/IslandDock/releases/download/v0.10.0/SHA256SUMS.txt'
+$sum=('a'*64)+'  IslandDock-Setup-0.10.0-x64.exe'
+if(!$manifest.Invoke($null,@($sum,$redirect,[version]'0.9.9')) -or
+    $manifest.Invoke($null,@($sum,$redirect,[version]'0.10.0'))){throw 'Manifest version mismatch'}
+foreach($case in @(
+    @($sum,$redirect.Replace('github.com','example.org')),
+    @($sum,$redirect.Replace('0.10.0','0.10.1')),
+    @($sum.Substring(1),$redirect),
+    @($sum.Replace('x64','arm64'),$redirect),
+    @($sum+"`n"+$sum,$redirect)
+)){
+    try{
+        $null=$manifest.Invoke($null,@($case[0],$case[1],[version]'0.9.9'))
+        throw 'Invalid release manifest accepted'
+    }catch{
+        if($_.Exception.GetBaseException() -isnot [IO.InvalidDataException]){throw}
+    }
+}
+'PASS official manifest, version binding, malformed hashes, wrong hosts, architectures and duplicate entries'
 if($Live){
     $latest=$type.GetMethod('Check',$static).Invoke($null,@([version]'0.0.0'))
     $file=Join-Path ([IO.Path]::GetTempPath()) ("island-test-"+[guid]::NewGuid()+".exe")

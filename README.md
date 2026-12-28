@@ -20,11 +20,13 @@
 
 - 手动检查或关闭自动检查，请点左上角 **浮岛 → 检查更新…**，也可右键 Dock 进入。关闭后仍可手动检查。
 - 检查仅获取发布信息。只有点击更新后才会下载安装包。下载或校验失败时保留当前版本，可在更新窗口重试。
-- 使用 GitHub 提供的 SHA-256 验证下载完整性。该校验与发布者的数字签名不同，请只安装你信任的版本。
+- v0.3.4 起，优先读取 GitHub 最新正式版的 `SHA256SUMS.txt`，核对版本标签和文件名，通常不消耗 REST API 配额。附件请求失败时可使用官方 API 备用通道，遇到 API 限流会在当前会话内等待重置。旧版若无法检查更新，可手动安装本版一次。
+- 代理连接不稳定时，可在更新窗口勾选「连接失败时允许直连 GitHub 发布附件」。默认关闭，开启后 GitHub 可能看到直连出口 IP。
+- 使用正式版校验文件或 API 返回的 SHA-256 验证下载完整性。该校验与发布者的数字签名不同，请只安装你信任的版本。
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.3.3 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.3.4 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
 ## 功能
 
@@ -73,7 +75,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 将 build.ps1 和 package.ps1 的默认版本同步为新的三段数字版本。使用仓库的打包脚本生成安装器并在 Windows PowerShell 中运行 tests/Updates.ps1、tests/Desktop.ps1 和 tests/Icons.ps1。发布时使用对应的 v主版本.次版本.修订号 标签，将原名为 IslandDock-Setup-版本号-x64.exe 的安装包和 SHA256SUMS.txt 上传到 Sakura083111/IslandDock 的同一 GitHub Release，设为 Latest 正式版。不要替换同一版本下的附件，请递增版本号再发布。
 
-更新器只接受官方仓库中与标签匹配、有 GitHub SHA-256 摘要的 x64 安装包。安装器需要保留现有的 /ISLANDUPDATE 握手流程，先准备新文件，等旧进程退出后再替换和重启。
+更新器只接受官方仓库中与标签匹配、有匹配 SHA-256 校验值的 x64 安装包。安装器需要保留现有的 /ISLANDUPDATE 握手流程，先准备新文件，等旧进程退出后再替换和重启。
 
 ## 使用和退出
 
