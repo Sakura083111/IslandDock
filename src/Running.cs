@@ -103,12 +103,14 @@ static class WindowList{
                 all.Add(new AppWindow{hwnd=w,pid=pid,path=path,key=key,exe=exe,title=x.Value,minimized=mini,appId=appId});
             }catch{}
         }
+        Finder.Append(all);
         if(includeBackground)Residents.Merge(all);
         return all;
     }
     public static string Name(AppWindow app){
         if(app.key.StartsWith("uwp:")||app.key.StartsWith("frame:"))return app.title.Length>28?app.title.Substring(0,27)+"…":app.title;
         switch(app.key){
+              case "@desktop":return "访达";
             case "explorer":return "文件资源管理器";
             case "windowsterminal":return "终端";
             case "msedge":return "Microsoft Edge";

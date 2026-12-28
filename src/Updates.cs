@@ -73,6 +73,7 @@ partial class Dock {
     }
     async void InstallRelease(){
         if(installingUpdate||checkingUpdate||ending||available==null)return;
+        if(Finder.Busy){MessageBox.Show("请等待访达完成文件操作后再更新。","浮岛 Dock");return;}
         var target=available;
         installingUpdate=true;
         updateWindow.Progress(0);

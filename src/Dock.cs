@@ -13,7 +13,7 @@ using System.Diagnostics;
 using System.Threading;
 
 partial class Dock : Window {
-    internal static string[] labels={"桌面文件","所有应用","Google Chrome","微信","QQ 音乐","ChatGPT","Visual Studio Code","剪映专业版","Steam","下载","回收站"};
+    internal static string[] labels={"访达","所有应用","Google Chrome","微信","QQ 音乐","ChatGPT","Visual Studio Code","剪映专业版","Steam","下载","回收站"};
     internal static string[] actions=DiscoverApps();
     static string compactFile=Path.Combine(Shell.root,"compact"), shownFile=Path.Combine(Shell.root,"icons-shown");
     static string preview="";
@@ -132,7 +132,7 @@ partial class Dock : Window {
         canvas.MouseMove+=(s,e)=>{if(plate!=null&&plate.IsLoaded)plate.Reflect(e.GetPosition(plate));};
         canvas.MouseLeave+=delegate{if(plate!=null)plate.Reflect(new Point(-1,-1));};
         LocationChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};
-        Closing+=delegate{ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
+        Closing+=(s,e)=>{if(Finder.Busy){e.Cancel=true;return;}Finder.Finish();ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
         SourceInitialized+=delegate{
             h=new WindowInteropHelper(this).Handle;
             Shell.SetWindowLong(h,-20,Shell.GetWindowLong(h,-20)|0x08000080);
@@ -149,7 +149,7 @@ partial class Dock : Window {
             StartGenie();RefreshApps();edgeTimer.Start();StartUpdates();
             var t=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(780)};
             t.Tick+=delegate{
-                if(stop.WaitOne(0)){t.Stop();Restore();Close();return;}
+                if(!Finder.Busy&&stop.WaitOne(0)){t.Stop();Restore();Close();return;}
                 if(Shell.HideBar)Shell.Taskbars(false);
                 if(inMenu)return;
                 if(Shell.IsIconic(h)||!Shell.IsWindowVisible(h)){Shell.ShowWindow(h,4);Sink();}

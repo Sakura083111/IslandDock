@@ -89,3 +89,42 @@ extern "C" __declspec(dllexport) void WINAPI EndGlass() noexcept{
     try{if(engine->comp)engine->comp.Close();}catch(...){}
     delete engine;engine=nullptr;
 }
+
+#include <shobjidl.h>
+#include <shlobj.h>
+#pragma comment(lib,"ole32.lib")
+#pragma comment(lib,"shell32.lib")
+#pragma comment(lib,"uuid.lib")
+
+// Enqueue the whole selection before executing. Let Explorer resolve collisions,
+// permissions and recycle/undo rather than silently replacing destination files.
+extern "C" __declspec(dllexport) HRESULT WINAPI FinderChange(HWND owner,int command,
+    LPCWSTR const* sources,int count,LPCWSTR destination,LPCWSTR name) noexcept {
+    try{
+        if(command<0||command>4||count<0||(!count&&command!=4))return E_INVALIDARG;
+        winrt::com_ptr<IFileOperation> op;
+        check_hresult(CoCreateInstance(CLSID_FileOperation,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(op.put())));
+        check_hresult(op->SetOwnerWindow(owner));
+        DWORD flags=FOFX_ADDUNDORECORD|FOF_ALLOWUNDO|FOF_WANTNUKEWARNING;
+        if(command==2)flags|=FOFX_RECYCLEONDELETE;
+        check_hresult(op->SetOperationFlags(flags));
+        winrt::com_ptr<IShellItem> folder;
+        if(command==0||command==1||command==4)
+            check_hresult(SHCreateItemFromParsingName(destination,nullptr,IID_PPV_ARGS(folder.put())));
+        if(command==4)check_hresult(op->NewItem(folder.get(),FILE_ATTRIBUTE_DIRECTORY,name,nullptr,nullptr));
+        for(int i=0;i<count;i++){
+            winrt::com_ptr<IShellItem> item;
+            check_hresult(SHCreateItemFromParsingName(sources[i],nullptr,IID_PPV_ARGS(item.put())));
+            switch(command){
+                case 0:check_hresult(op->CopyItem(item.get(),folder.get(),nullptr,nullptr));break;
+                case 1:check_hresult(op->MoveItem(item.get(),folder.get(),nullptr,nullptr));break;
+                case 2:check_hresult(op->DeleteItem(item.get(),nullptr));break;
+                case 3:check_hresult(op->RenameItem(item.get(),name,nullptr));break;
+            }
+        }
+        check_hresult(op->PerformOperations());
+        BOOL aborted=FALSE;
+        check_hresult(op->GetAnyOperationsAborted(&aborted));
+        return aborted?S_FALSE:S_OK;
+    }catch(...){return winrt::to_hresult();}
+}

@@ -27,7 +27,7 @@ partial class Dock {
         stageTimer.Tick+=delegate{StageTick();};
     }
     void DesktopKey(IntPtr key){
-        if(ending||inMenu||pressed>=0)return;
+        if(ending||inMenu||pressed>=0||Finder.Busy)return;
         if(key==(IntPtr)overviewKey)Overview();
         if(key==(IntPtr)stageKey)ToggleStage();
     }

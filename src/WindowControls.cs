@@ -31,7 +31,7 @@ partial class IslandMenu {
     [DllImport("dwmapi.dll")]static extern int DwmGetWindowAttribute(IntPtr w,int code,out RECT box,int cb);
     [DllImport("user32.dll")]static extern bool IsWindow(IntPtr w);
     static int Id(IntPtr w){int id;WindowList.GetWindowThreadProcessId(w,out id);return id;}
-    static bool IsOurs(IntPtr w){return w!=IntPtr.Zero&&Id(w)==myId;}
+    static bool IsOurs(IntPtr w){return w!=IntPtr.Zero&&Id(w)==myId&&!Finder.Owns(w);}
     static IntPtr Packed(int x,int y){return (IntPtr)unchecked((int)((x&65535)|(y<<16)));}
     static bool FrameChange(IntPtr w){return Shell.SetWindowPos(w,IntPtr.Zero,0,0,0,0,0x37);}
     class BeforeFull{
@@ -341,7 +341,7 @@ partial class IslandMenu {
     }
     bool DisplayCaption(IntPtr w){
         RECT r;
-        if(!StandardHeader(w,out r))return false;
+        if(Finder.Owns(w)||!StandardHeader(w,out r))return false;
         if(w!=decorated){
             if(header==null)MakeHeader();
             decorated=w;decoratedPid=Id(w);
@@ -394,7 +394,7 @@ partial class IslandMenu {
             }
         }else if(w!=IntPtr.Zero&&!full&&decorated==w)custom=true;
         if(!custom)ReleaseCaption();
-        menuLights.Visibility=custom?Visibility.Collapsed:Visibility.Visible;
+        menuLights.Visibility=custom||Finder.Owns(w)?Visibility.Collapsed:Visibility.Visible;
         var row=custom?capLights:menuLights;
         row.Opacity=w==IntPtr.Zero?.42:1;
         row.IsHitTestVisible=w!=IntPtr.Zero;

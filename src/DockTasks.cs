@@ -148,14 +148,14 @@ partial class Dock{
         aim=pressed;down=p;
     }
     void TrackDrag(Point p){
-        if(pressed<0)return;
+        if(pressed<=0)return;
         if(!dragging){
             if(Math.Abs(p.X-down.X)<6&&Math.Abs(p.Y-down.Y)<6)return;
             dragging=true;StartDragMotion();
             Panel.SetZIndex(icons[pressed],50);icons[pressed].Cursor=Cursors.SizeAll;
             Panel.SetZIndex(dots[pressed],51);
         }
-        int nearest=0;
+        int nearest=1;
         for(int i=1;i<slots.Count;i++)if(Math.Abs(p.X-centers[i])<Math.Abs(p.X-centers[nearest]))nearest=i;
         if(nearest!=aim){
             aim=nearest;

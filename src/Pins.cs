@@ -104,6 +104,7 @@ partial class Dock {
         }
     }
     internal void LaunchPinned(Slot item){
+        if(item.key=="@desktop"){OpenFinder();return;}
         string path=item.launcher;
         if(path==null&&item.fixedId>=0)path=actions[item.fixedId];
         if(!String.IsNullOrEmpty(path)&&(path.StartsWith("shell:")||path=="ms-settings:"||File.Exists(path))){
@@ -115,7 +116,7 @@ partial class Dock {
             PickApps();
     }
     void ToggleSlot(Slot item){
-        if(item.key=="@apps")return;
+        if(item.key=="@apps"||item.key=="@desktop")return;
         if(!builtins.Remove(item.key)){
             var w=item.windows.FirstOrDefault(a=>a.Valid());
             if(w==null)return;

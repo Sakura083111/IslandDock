@@ -95,10 +95,10 @@ static class Shell {
         try{
             if(item!=null&&item.windows.Count>0){
                 for(int i=0;i<item.windows.Count;i++)AppendMenu(m,0,100+i,item.windows[i].Caption());
-                if(pinned)AppendMenu(m,0,11,"打开快捷方式");
+                if(pinned&&item.key!="@desktop")AppendMenu(m,0,11,"打开快捷方式");
                 AppendMenu(m,0x800,0,null);
             }
-            if(item!=null&&item.key!="@apps")
+            if(item!=null&&item.key!="@apps"&&item.key!="@desktop")
                 AppendMenu(m,0,15,pinned?"从常驻区移除":"固定到 Dock");
             AppendMenu(m,0,16,"添加常驻应用…");
             AppendMenu(m,0,17,"恢复默认常驻应用");

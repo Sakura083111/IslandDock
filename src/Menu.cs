@@ -173,7 +173,7 @@ partial class IslandMenu : Window{
         Link("隐藏顶部菜单栏",()=>Dispatcher.BeginInvoke(disable));End();
     }
     void Go(){
-        Begin(200);
+        Begin(200);if(dock!=null)Link("访达",dock.OpenFinder);
         Link("此电脑",()=>Shell.Open("shell:MyComputerFolder"));Link("桌面",()=>Shell.Open("shell:Desktop"));Link("下载",()=>Shell.Open("shell:Downloads"));
         Link("文档",()=>Shell.Open("shell:Personal"));Link("图片",()=>Shell.Open("shell:My Pictures"));Link("视频",()=>Shell.Open("shell:My Video"));
         Rule();Link("回收站",()=>Shell.Open("shell:RecycleBinFolder"));End();
