@@ -139,12 +139,13 @@ partial class IslandMenu : Window{
             speaker.ToolTip=vol<0?"声音设置":vol==0?"静音":"音量  "+vol+"%";
         }
     }
-    void Begin(double width=230){
+    void Begin(double width=230,bool liquid=false){
         ResetPanel();
         body=new StackPanel{Width=width};
         popup.PlacementTarget=current;
         popup.HorizontalOffset=current.TranslatePoint(new Point(0,0),root).X>ActualWidth/2?current.ActualWidth-width-14:0;
-        popup.Child=new Border{Child=body,Padding=new Thickness(5),Background=Art.B("FA272932"),CornerRadius=new CornerRadius(12),BorderThickness=new Thickness(1),BorderBrush=Art.B("60FFFFFF")};
+        if(liquid)popup.Child=new GlassSurface(19){Child=body,Padding=new Thickness(7),Background=Art.G("F0414857","F31B202D",66)};
+        else popup.Child=new Border{Child=body,Padding=new Thickness(5),Background=Art.B("FA272932"),CornerRadius=new CornerRadius(12),BorderThickness=new Thickness(1),BorderBrush=Art.B("60FFFFFF")};
         popup.Child.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape)popup.IsOpen=false;};
     }
     void End(){
@@ -193,9 +194,9 @@ partial class IslandMenu : Window{
         Rule();Link("所有应用",()=>Shell.Open("shell:AppsFolder"));End();
     }
     void WindowsList(){
-        Begin(350);WindowCommands();
+        Begin(350);DesktopActions();WindowCommands();
         var list=body;
-        var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=Math.Min(544,SystemParameters.PrimaryScreenHeight-150)};
+        var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=Math.Max(100,Math.Min(480,SystemParameters.WorkArea.Height-405))};
         body=new StackPanel();scroll.Content=body;list.Children.Add(scroll);
         foreach(var w in Status.Windows()){IntPtr target=w.Key;Link(w.Value,()=>Status.Focus(target));}
         body=list;Rule();Link("任务管理器",()=>Shell.Open(Path.Combine(Environment.SystemDirectory,"Taskmgr.exe")));End();
@@ -344,12 +345,12 @@ partial class IslandMenu : Window{
     }
     int loadNumber;
     void QuickPanel(int mode){
-        Begin(310);
-        var shell=(Border)popup.Child;
-        shell.Padding=new Thickness(7);shell.CornerRadius=new CornerRadius(19);
-        shell.Background=Art.G("FC353943","FC20222A");shell.BorderBrush=Art.B("58FFFFFF");
+        Begin(310,true);
+        var glass=(GlassSurface)popup.Child;
+        glass.MouseMove+=(s,e)=>glass.Reflect(e.GetPosition(glass));
+        glass.MouseLeave+=delegate{glass.Reflect(new Point(-1,-1));};
         if(mode==2){
-            var title=Label("控制中心",16,true);title.Margin=new Thickness(10,6,0,9);body.Children.Add(title);
+            var title=Label("控制中心",16,true);title.Margin=new Thickness(10,6,0,9);body.Children.Add(title);DesktopActions();
         }
         if(mode!=1)SoundTile();
         if(mode!=0)NetworkTile(mode==2);

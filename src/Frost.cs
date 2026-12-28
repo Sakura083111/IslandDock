@@ -8,25 +8,43 @@ using System.Runtime.InteropServices;
 sealed class GlassSurface:Border{
     public readonly double Radius;
     public GlassSurface(double radius){
-        Radius=radius;
+        Radius=radius;lightTimer.Tick+=AnimateLight;
         SnapsToDevicePixels=false;
         UseLayoutRounding=true;
     }
     static readonly Brush glaze=Light(0,0,1,1,"F5FFFFFF","6DFFFFFF","398AA3BE","94E8FBFF","EEFFFFFF");
     static readonly Brush bevel=Light(.3,0,.7,1,"BCFFFFFF","0EFFFFFF","00FFFFFF","187EAECE","7AB9DEFF");
     static readonly Brush gleam=Light(0,0,1,.15,"A8FFFFFF","18FFFFFF","00FFFFFF","1AE7FAFF","85FFFFFF");
+    static readonly Brush lip=Light(0,0,.15,1,"30223559","001D324B","17BEF5FF","69FFFFFF");
     static readonly Brush edge=Light(.38,0,.62,1,"2A245078","18133357","300B2744","29102D50","42274466");
     static Brush Light(double x,double y,double u,double v,params string[] colors){
         var g=new LinearGradientBrush{StartPoint=new Point(x,y),EndPoint=new Point(u,v)};
         for(int i=0;i<colors.Length;i++)g.GradientStops.Add(new GradientStop(Art.Col(colors[i]),(double)i/(colors.Length-1)));
         g.Freeze();return g;
     }
-    Point shine=new Point(-1,-1);
+    Point shine=new Point(-1,-1),goal;
+    double intensity;
+    bool lit,animating;
+    readonly System.Windows.Threading.DispatcherTimer lightTimer=new System.Windows.Threading.DispatcherTimer{
+        Interval=TimeSpan.FromMilliseconds(16)};
+    void AnimateLight(object sender,EventArgs e){
+        double end=lit?1:0;
+        intensity+=(end-intensity)*.24;
+        shine+=.32*(goal-shine);
+        if(!IsVisible||Math.Abs(intensity-end)<.012&&(shine-goal).LengthSquared<.35){
+            lightTimer.Stop();animating=false;
+            intensity=IsVisible?end:0;shine=goal;
+        }
+        InvalidateVisual();
+    }
     public void Reflect(Point p){
         if(p.X<0||p.X>ActualWidth||p.Y< -40||p.Y>ActualHeight+14)p=new Point(-1,-1);
-        if(p.X<0&&shine.X<0)return;
-        if(p.X>=0&&shine.X>=0&&(p-shine).LengthSquared<20)return;
-        shine=p;InvalidateVisual();
+        bool next=p.X>=0;
+        if(next==lit&&(!next||(goal-p).LengthSquared<4))return;
+        lit=next;
+        if(lit){goal=p;if(intensity==0)shine=p;}
+        if(!SystemParameters.ClientAreaAnimation){shine=goal;intensity=lit?1:0;InvalidateVisual();return;}
+        if(!animating){animating=true;lightTimer.Start();}
     }
     static void Rim(DrawingContext dc,Brush brush,double thickness,double inset,double w,double h,double r){
         var p=new Pen(brush,thickness);
@@ -36,7 +54,7 @@ sealed class GlassSurface:Border{
         var dpi=VisualTreeHelper.GetDpi(this);
         double px=1/dpi.DpiScaleX;
         double width=Math.Round(RenderSize.Width/px)*px,height=Math.Round(RenderSize.Height/px)*px;
-        if(width<=2*px||height<=2*px)return;
+        if(width<=10*px||height<=10*px)return;
         double r=Math.Min(Radius,Math.Min(width,height)/2);
         var bounds=new Rect(0,0,width,height);
         dc.DrawRoundedRectangle(Background,null,bounds,r,r);
@@ -49,15 +67,25 @@ sealed class GlassSurface:Border{
         Rim(dc,edge,px,px*.5,width,height,r);
         Rim(dc,glaze,px,px*1.5,width,height,r);
         Rim(dc,gleam,px*.85,px*2.4,width,height,r);
-        if(shine.X>=0){
+                // Thin dark inner lip and complementary reflections give the lens depth.
+        Rim(dc,lip,px*1.4,3.6*px,width,height,r);
+        if(intensity>.001){
+            dc.PushOpacity(intensity);
             var point=new Point(shine.X,Math.Max(0,shine.Y));
             var spec=new RadialGradientBrush{MappingMode=BrushMappingMode.Absolute,Center=point,GradientOrigin=point,
-                RadiusX=Math.Min(width*.81,122),RadiusY=height*.93};
+                RadiusX=Math.Min(width*.81,122),RadiusY=Math.Min(126,height*.88)};
             spec.GradientStops.Add(new GradientStop(Art.Col("FCFFFFFF"),0));
             spec.GradientStops.Add(new GradientStop(Art.Col("99E8FDFF"),.46));
             spec.GradientStops.Add(new GradientStop(Art.Col("00FFFFFF"),1));
             dc.PushOpacity(.14);dc.DrawRoundedRectangle(spec,null,bounds,r,r);dc.Pop();
             Rim(dc,spec,2*px,1.75*px,width,height,r);
+            var opposite=new Point(width*.25+point.X*.5,point.Y<height*.5?height:0);
+            var caustic=new RadialGradientBrush(Art.Col("CDD3FAFF"),Art.Col("00BAECFF")){
+                MappingMode=BrushMappingMode.Absolute,Center=opposite,GradientOrigin=opposite,
+                RadiusX=Math.Min(152,width*.45),RadiusY=18};
+            Rim(dc,caustic,2.1*px,2.2*px,width,height,r);
+            dc.PushOpacity(.19);dc.DrawRoundedRectangle(caustic,null,bounds,r,r);dc.Pop();
+            dc.Pop();
         }
     }
 }

@@ -26,7 +26,21 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.4.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.5.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+
+## v0.5.0 调度中心、台前调度与玻璃效果
+
+在右上角 **控制中心** 或左上角 **窗口** 菜单中操作。快捷键被其他应用占用时，菜单仍然可用。
+
+| 操作 | 用法 |
+| --- | --- |
+| 调度中心 | Ctrl + Alt + ↑ 查看当前 Windows 桌面的窗口，单击切换。方向键选择，回车打开，滚轮或 Page Up / Page Down 翻页，Esc 返回。 |
+| 台前调度 | Ctrl + Alt + S 开关。按应用收起主屏其他可最小化窗口。点左侧预览切换最近应用，滚轮翻页。侧栏被遮挡时将鼠标移到主屏最左边，全屏时暂停。 |
+| 组合应用 | 按住 Shift 单击侧栏预览，把应用加入当前组。通过控制中心或窗口菜单解散编组。 |
+
+台前调度默认关闭，分组仅在本次开启期间有效。关闭或正常退出时，会尝试恢复由浮岛最小化的窗口，不主动还原原本已最小化的窗口。设置为最小化到托盘的应用可能需要手动唤回。置顶窗口、对话框及部分受保护应用不参与调度。预览由 Windows DWM 在本机合成，最小化或受保护的窗口可能显示静态画面、图标或空白。虚拟桌面仍由 Windows 管理，可用 Win + Tab 查看。
+
+Dock、小组件和快捷面板采用透明渐变、双侧反光和跟随指针的高光。动态高光遵循 Windows 动画设置。实际背景模糊取决于系统合成能力。
 
 ## v0.4.0 使用提示
 

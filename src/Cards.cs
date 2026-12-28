@@ -59,9 +59,9 @@ class Tile : Window{
     int requestId;
     bool selecting;
     Brush Tint(){
-        if(index==0)return Art.G("58FFFFFF","22D0F0FF",65);
-        if(Cards.night)return Art.G("1ED7F4FF","36061937",65);
-        return Art.G("6CFFFFFF","4FDEEEFF",65);
+        if(index==0)return Art.G("48FFFFFF","14D0F0FF",65);
+        if(Cards.night)return Art.G("17D7F4FF","30061937",65);
+        return Art.G("5AFFFFFF","3FDEEEFF",65);
     }
     public void Restyle(){
         if(index==0||done)return;

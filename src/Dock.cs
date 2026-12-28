@@ -132,11 +132,11 @@ partial class Dock : Window {
         canvas.MouseMove+=(s,e)=>{if(plate!=null&&plate.IsLoaded)plate.Reflect(e.GetPosition(plate));};
         canvas.MouseLeave+=delegate{if(plate!=null)plate.Reflect(new Point(-1,-1));};
         LocationChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};
-        Closing+=delegate{ending=true;StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
+        Closing+=delegate{ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
         SourceInitialized+=delegate{
             h=new WindowInteropHelper(this).Handle;
             Shell.SetWindowLong(h,-20,Shell.GetWindowLong(h,-20)|0x08000080);
-            HwndSource.FromHwnd(h).AddHook(Hook);
+            HwndSource.FromHwnd(h).AddHook(Hook);SetupDesktops();
         };
         Loaded+=delegate{
             if(Shell.HideBar)Shell.Taskbars(false);
@@ -195,6 +195,7 @@ partial class Dock : Window {
         if(visible)File.WriteAllText(shownFile,"1");else if(File.Exists(shownFile))File.Delete(shownFile);
     }
     IntPtr Hook(IntPtr hwnd,int msg,IntPtr w,IntPtr l,ref bool handled){
+        if(msg==0x312){handled=true;DesktopKey(w);return IntPtr.Zero;}
         PinMessage(msg,w);
         if(msg==0x21){handled=true;return (IntPtr)3;}
         if(msg==0x7e||msg==0x2e0||msg==0x1a)Dispatcher.BeginInvoke(new Action(()=>{if(ending||pressed>=0||inMenu)return;Build();Place();Sink();}));
@@ -215,10 +216,10 @@ partial class Dock : Window {
         canvas.Width=Width;canvas.Height=Height;
         var fill=new LinearGradientBrush();
         fill.StartPoint=new Point(.5,0);fill.EndPoint=new Point(.5,1);
-        fill.GradientStops.Add(new GradientStop(Art.Col("72FFFFFF"),0));
-        fill.GradientStops.Add(new GradientStop(Art.Col("36F4FAFF"),.12));
-        fill.GradientStops.Add(new GradientStop(Art.Col("1DECF5FF"),.52));
-        fill.GradientStops.Add(new GradientStop(Art.Col("2778A6CF"),.93));
+        fill.GradientStops.Add(new GradientStop(Art.Col("59FFFFFF"),0));
+        fill.GradientStops.Add(new GradientStop(Art.Col("28F4FAFF"),.12));
+        fill.GradientStops.Add(new GradientStop(Art.Col("10ECF5FF"),.52));
+        fill.GradientStops.Add(new GradientStop(Art.Col("1978A6CF"),.93));
         fill.GradientStops.Add(new GradientStop(Art.Col("46DAF5FF"),1));
         plate=new GlassSurface(radius){Width=width,Height=icon+24,Background=fill};
         plate.SizeChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};

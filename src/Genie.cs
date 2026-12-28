@@ -264,7 +264,7 @@ partial class Dock{
         else{File.Delete(noGenie);StartGenie();RefreshApps();}
     }
     void OnMinimize(IntPtr hook,uint type,IntPtr w,int obj,int child,uint tid,uint when){
-        if(ending||hook!=minimizeHook||obj!=0||child!=0||w==IntPtr.Zero)return;
+        if(ending||stageParked.ContainsKey(w)||hook!=minimizeHook||obj!=0||child!=0||w==IntPtr.Zero)return;
         try{
             if(type==23){
                 if(flight!=null&&flight.source==w&&!flight.reverse)EndFlight(false);
