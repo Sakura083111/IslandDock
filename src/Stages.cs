@@ -117,7 +117,7 @@ partial class Dock {
     void StageTick(){
         if(!Staging||strip==null)return;
         var front=FrontApp();
-        if(overview!=null||IsFullscreenApp(front)||ending){if(strip.IsVisible)strip.Hide();return;}
+        if(overview!=null||launcher!=null||IsFullscreenApp(front)||ending){if(strip.IsVisible)strip.Hide();return;}
         long now=DateTime.UtcNow.Ticks;
         if((GetAsyncKeyState(1)&0x8000)!=0)return;
         if(now>=stageNext||stageFront!=front&&stageFront!=IntPtr.Zero){

@@ -112,7 +112,7 @@ static class Shell {
             if(Dock.Pinned)AppendMenu(m,Dock.OverFull?0:8,14,"全屏自动隐藏（移到底边唤出）");
             AppendMenu(m,Dock.EffectsEnabled?8:0,12,"神奇效果（最小化与恢复）");
             AppendMenu(m,0,2,"打开桌面文件夹");
-            AppendMenu(m,0,3,"所有应用");
+            AppendMenu(m,0,3,"启动台");
             AppendMenu(m,0x800,0,null);
             AppendMenu(m,0,4,"小号图标"+(File.Exists(Path.Combine(root,"compact"))?"   ✓":""));
             AppendMenu(m,0,18,updateLabel);

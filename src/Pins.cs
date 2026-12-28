@@ -105,6 +105,7 @@ partial class Dock {
     }
     internal void LaunchPinned(Slot item){
         if(item.key=="@desktop"){OpenFinder();return;}
+        if(item.key=="@apps"){OpenLaunchpad();return;}
         string path=item.launcher;
         if(path==null&&item.fixedId>=0)path=actions[item.fixedId];
         if(!String.IsNullOrEmpty(path)&&(path.StartsWith("shell:")||path=="ms-settings:"||File.Exists(path))){

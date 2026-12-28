@@ -191,7 +191,7 @@ partial class IslandMenu : Window{
         }
         Rule();
         if(dock!=null)Link("添加常驻应用…",dock.PickApps);
-        Rule();Link("所有应用",()=>Shell.Open("shell:AppsFolder"));End();
+        Rule();if(dock!=null)Link("启动台",dock.OpenLaunchpad);Link("Windows 所有应用",()=>Shell.Open("shell:AppsFolder"));End();
     }
     void WindowsList(){
         Begin(350);DesktopActions();WindowCommands();

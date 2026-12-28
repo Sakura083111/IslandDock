@@ -57,7 +57,7 @@ try{
         @{key='qqmusic'},@{key='chrome'},@{key='@trash'}
     )}
     [IO.File]::WriteAllText($layout,(ConvertTo-Json $saved -Depth 4))
-    Assert-Desktop ((Get-Keys (New-TestDock)) -eq '@desktop,notepad,@apps,@trash') 'custom order and missing legacy defaults'
+    Assert-Desktop ((Get-Keys (New-TestDock)) -eq '@desktop,@apps,notepad,@trash') 'custom order and missing legacy defaults'
 }finally{
     [IO.File]::Delete((Join-Path $dir 'dock-layout.json'))
     [IO.Directory]::Delete($dir)

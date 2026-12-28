@@ -114,6 +114,7 @@ partial class Dock {
     void AddDefaultsInOrder(){
         builtins["@desktop"]=new Slot(0);
         order.Remove("@desktop");order.Insert(0,"@desktop");
+        order.Remove("@apps");order.Insert(1,"@apps");
         foreach(string key in WindowList.keys){
             if(builtins.ContainsKey(key)&&!order.Contains(key))order.Add(key);
         }

@@ -13,7 +13,7 @@ using System.Diagnostics;
 using System.Threading;
 
 partial class Dock : Window {
-    internal static string[] labels={"访达","所有应用","Google Chrome","微信","QQ 音乐","ChatGPT","Visual Studio Code","剪映专业版","Steam","下载","回收站"};
+    internal static string[] labels={"访达","启动台","Google Chrome","微信","QQ 音乐","ChatGPT","Visual Studio Code","剪映专业版","Steam","下载","回收站"};
     internal static string[] actions=DiscoverApps();
     static string compactFile=Path.Combine(Shell.root,"compact"), shownFile=Path.Combine(Shell.root,"icons-shown");
     static string preview="";
@@ -132,7 +132,7 @@ partial class Dock : Window {
         canvas.MouseMove+=(s,e)=>{if(plate!=null&&plate.IsLoaded)plate.Reflect(e.GetPosition(plate));};
         canvas.MouseLeave+=delegate{if(plate!=null)plate.Reflect(new Point(-1,-1));};
         LocationChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};
-        Closing+=(s,e)=>{if(Finder.Busy){e.Cancel=true;return;}Finder.Finish();ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
+        Closing+=(s,e)=>{if(Finder.Busy){e.Cancel=true;return;}if(launcher!=null)launcher.Close();Finder.Finish();ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
         SourceInitialized+=delegate{
             h=new WindowInteropHelper(this).Handle;
             Shell.SetWindowLong(h,-20,Shell.GetWindowLong(h,-20)|0x08000080);
@@ -172,7 +172,7 @@ partial class Dock : Window {
             switch(n){
                 case 1: bool show=Shell.Visible()!=true;if(Shell.Icons(show)){Remember(show);lastIcons=show;}break;
                 case 2: Shell.Open(actions[0]);break;
-                case 3: Shell.Open(actions[1]);break;
+                case 3: OpenLaunchpad();break;
                 case 4: if(File.Exists(compactFile))File.Delete(compactFile);else File.WriteAllText(compactFile,"1");ReserveBottom();Build();Place();break;
                 case 5: Shell.Icons(true);Close();break;
                 case 6: if(MessageBox.Show("恢复 Windows 任务栏和桌面图标、退出浮岛 Dock 并移除它的登录启动项？","还原桌面",MessageBoxButton.OKCancel)==MessageBoxResult.OK){Restore();Close();}break;
