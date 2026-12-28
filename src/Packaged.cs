@@ -35,13 +35,41 @@ static class Packaged{
         finally{if(props!=null)Marshal.ReleaseComObject(props);}
         return null;
     }
+    internal const string ChatGPT="OpenAI.Codex_2p2nqsd0c76g0!App";
+    internal static bool Exists(string appId){
+        if(!ValidId(appId))return false;
+        Factory item=null;
+        try{
+            Guid id=typeof(Factory).GUID;
+            return SHCreateItemFromParsingName(@"shell:AppsFolder\"+appId,IntPtr.Zero,ref id,out item)==0&&item!=null;
+        }catch{return false;}
+        finally{if(item!=null)Marshal.ReleaseComObject(item);}
+    }
+    // ChatGPT ships a dark glyph for light surfaces. Shell's default white
+    // variant would disappear on the Dock's light background.
+    static BitmapSource LightSurfaceLogo(string appId){
+        try{
+            var app=Windows.ApplicationModel.AppInfo.GetFromAppUserModelId(appId);
+            string root=app.Package.InstalledLocation.Path;
+            var path=System.IO.Path.Combine(root,@"assets\Square44x44Logo.targetsize-256_altform-lightunplated.png");
+            using(var stream=System.IO.File.OpenRead(path)){
+                var image=BitmapFrame.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+                image.Freeze();
+                return image;
+            }
+        }catch{return null;}
+    }
     public static BitmapSource Icon(string appId){
-        if(appId==null)return null;
+        if(!ValidId(appId))return null;
+        if(String.Equals(appId,ChatGPT,StringComparison.OrdinalIgnoreCase)){
+            var logo=LightSurfaceLogo(appId);
+            if(logo!=null)return logo;
+        }
         Factory item=null;IntPtr h=IntPtr.Zero;
         try{
             Guid id=typeof(Factory).GUID;
             if(SHCreateItemFromParsingName(@"shell:AppsFolder\"+appId,IntPtr.Zero,ref id,out item)!=0||item==null)return null;
-            if(item.GetImage(new SizeI{x=96,y=96},4,out h)!=0||h==IntPtr.Zero)return null;
+            if(item.GetImage(new SizeI{x=256,y=256},4,out h)!=0||h==IntPtr.Zero)return null;
             var b=Imaging.CreateBitmapSourceFromHBitmap(h,IntPtr.Zero,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());b.Freeze();return b;
         }catch{return null;}
         finally{if(h!=IntPtr.Zero)DeleteObject(h);if(item!=null)Marshal.ReleaseComObject(item);}

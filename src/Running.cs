@@ -130,7 +130,7 @@ static class WindowList{
         try{var b=Imaging.CreateBitmapSourceFromHIcon(icon,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());b.Freeze();return b;}
         catch{return null;}
     }
-    internal static BitmapSource MusicIcon(string file){
+    internal static BitmapSource ExecutableIcon(string file){
         if(String.IsNullOrEmpty(file)||!File.Exists(file))return null;
         IntPtr icon=IntPtr.Zero;
         try{
@@ -140,40 +140,12 @@ static class WindowList{
         }catch{return null;}
         finally{if(icon!=IntPtr.Zero)DestroyIcon(icon);}
     }
-    public static ImageSource Picture(AppWindow app){
-        if(app.key=="qqmusic")return Art.Icon(4,Dock.actions[4]??app.path);
-        BitmapSource b=Packaged.Icon(app.appId);
-        try{
-            IntPtr h=IntPtr.Zero;
-            if(b==null&&app.path!=null&&!app.path.StartsWith(@"\\")&&app.exe!="ApplicationFrameHost"&&app.key!="explorer"){
-                try{
-                    uint idx;PrivateExtractIcons(app.path,0,96,96,out h,out idx,1,0);
-                    b=Bitmap(h);
-                }finally{if(h!=IntPtr.Zero)DestroyIcon(h);}
-            }
-            if(b==null&&app.hwnd!=IntPtr.Zero){
-                SendMessageTimeout(app.hwnd,0x7f,(IntPtr)1,IntPtr.Zero,2,60,out h);b=Bitmap(h);
-                if(b==null)b=Bitmap(ClassData(app.hwnd,-14));
-                if(b==null)b=Bitmap(ClassData(app.hwnd,-34));
-            }
-        }catch{}
-        var g=new DrawingGroup();
-        using(var dc=g.Open()){
-            dc.DrawRoundedRectangle(Art.G("FFFFFF","E0E5F0"),new Pen(Art.B("88FFFFFF"),.8),new Rect(0,0,64,64),15,15);
-            if(b!=null)dc.DrawImage(b,new Rect(4,4,56,56));
-            else if(app.key=="systemsettings"){
-                var text=new FormattedText("\uE713",System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,new Typeface("Segoe Fluent Icons"),43,Art.B("2453A8"),1.5);
-                dc.DrawText(text,new Point(32-text.Width/2,32-text.Height/2));
-            }
-            else if(app.exe=="ApplicationFrameHost"){
-                for(int k=0;k<4;k++)dc.DrawRectangle(Art.B("1686E8"),null,new Rect(12+21*(k%2),12+21*(k/2),19,19));
-            }else{
-                string letter=app.exe.Substring(0,1).ToUpperInvariant();
-                var text=new FormattedText(letter,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Semibold"),34,Art.B("2453A8"),1.5);
-                dc.DrawText(text,new Point(32-text.Width/2,32-text.Height/2));
-            }
-        }
-        g.Freeze();return new DrawingImage(g);
+    internal static BitmapSource WindowIcon(IntPtr window){
+        if(window==IntPtr.Zero)return null;
+        IntPtr icon;
+        // Borrowed window and class icons are owned by the other application.
+        SendMessageTimeout(window,0x7f,(IntPtr)1,IntPtr.Zero,2,60,out icon);
+        return Bitmap(icon)??Bitmap(ClassData(window,-14))??Bitmap(ClassData(window,-34));
     }
     public static int Edge(IntPtr dock){
         Pt pos;RectI d,f;
@@ -193,8 +165,14 @@ class Slot{
     public ImageSource image;
     public string launcher,iconPath;
     public List<AppWindow> windows=new List<AppWindow>();
-    public Slot(int n,string path=null){key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;image=Art.Icon(n,path??Dock.actions[n]);}
-    public Slot(AppWindow w){key=w.key;label=key=="qqmusic"?Dock.labels[4]:WindowList.Name(w);fixedId=-1;image=WindowList.Picture(w);}
+    public Slot(int n,string path=null,string appId=null){
+        key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;
+        image=AppIcons.Load(key,path??Dock.actions[n],appId,IntPtr.Zero);
+    }
+    public Slot(AppWindow w){
+        key=w.key;label=key=="qqmusic"?Dock.labels[4]:WindowList.Name(w);fixedId=-1;
+        image=AppIcons.Load(key,w.path,w.appId??Packaged.Id(w.hwnd),w.hwnd);
+    }
 }
 
 static class Residents{

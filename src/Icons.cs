@@ -1,14 +1,16 @@
 using System;
-using System.IO;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 static class Art{
     public static Color Col(string c){return (Color)ColorConverter.ConvertFromString("#"+c);}
     public static Brush B(string c){return new SolidColorBrush(Col(c));}
     public static Brush G(string a,string b,double deg=90){return new LinearGradientBrush(Col(a),Col(b),deg);}
-    static Geometry shape=Geometry.Parse("M32 0 C55 0 64 0 64 32 C64 57 63 64 32 64 C6 64 0 63 0 32 C0 6 2 0 32 0Z");
+    internal static readonly Geometry Shape=Geometry.Parse("M32 0 C45 0 51.5 0 56.3 3.4 Q58.9 5.1 60.6 7.7 C64 12.5 64 19 64 32 C64 45 64 51.5 60.6 56.3 Q58.9 58.9 56.3 60.6 C51.5 64 45 64 32 64 C19 64 12.5 64 7.7 60.6 Q5.1 58.9 3.4 56.3 C0 51.5 0 45 0 32 C0 19 0 12.5 3.4 7.7 Q5.1 5.1 7.7 3.4 C12.5 0 19 0 32 0Z");
+    static Art(){Shape.Freeze();}
+    internal static void Rim(DrawingContext d){
+        d.DrawGeometry(null,new Pen(G("BFFFFFFF","32081228"),1.35),Shape);
+    }
     static void PathFill(DrawingContext d,Brush b,string s){d.DrawGeometry(b,null,Geometry.Parse(s));}
     static void Circle(DrawingContext d,string c,double x,double y,double r){d.DrawEllipse(B(c),null,new Point(x,y),r,r);}
     static void Line(DrawingContext d,string c,double n,string s){
@@ -22,22 +24,22 @@ static class Art{
         Circle(d,"177F49",-6,-3,2);Circle(d,"177F49",6,-3,2);
         d.Pop();d.Pop();
     }
-    public static ImageSource Icon(int i,string path=null){
+    public static ImageSource Icon(int i){
         var v=new DrawingGroup();
         using(var d=v.Open()){
             d.DrawRectangle(Brushes.Transparent,null,new Rect(0,0,64,64));
             if(i<9){
-                d.PushClip(shape);
-                d.DrawGeometry(G("FFFFFF","E9EBF1"),null,shape);
+                d.PushClip(Shape);
+                d.DrawGeometry(G("FFFFFF","E9EBF1"),null,Shape);
             }
             switch(i){
             case 0:
-                d.DrawGeometry(G("6AE2FF","0873F8"),null,shape);
+                d.DrawGeometry(G("6AE2FF","0873F8"),null,Shape);
                 PathFill(d,G("FCFEFF","CDE7FF"),"M36 -1 Q26 17 27 35 L36 35 Q36 54 42 65 H66 V-1Z");
                 Line(d,"182340",2.9,"M16 18 V26 M47 18 V26 M13 40 Q31 55 51 39");
                 break;
             case 1:
-                d.DrawGeometry(G("505465","202232"),null,shape);
+                d.DrawGeometry(G("505465","202232"),null,Shape);
                 string[] colors={"FF655B","FFB536","48D76F","55C8FF","5681FF","D478FF","F3568D","FF945B","35DCC7"};
                 for(int j=0;j<9;j++){
                     var q=Col(colors[j]);var t=Color.FromRgb((byte)Math.Min(255,q.R+44),(byte)Math.Min(255,q.G+43),(byte)Math.Min(255,q.B+45));
@@ -49,20 +51,13 @@ static class Art{
                 PathFill(d,G("18AF62","128849",45),"M9.5 19 L22 39 L43 38 L31 58 A26 26 0 0 1 9.5 19Z");
                 Circle(d,"FFFFFF",32,32,13.3);Circle(d,"2388F7",32,32,10.7);break;
             case 3:
-                d.DrawGeometry(G("64EB69","06BA52"),null,shape);
+                d.DrawGeometry(G("64EB69","06BA52"),null,Shape);
                 Bubble(d,26,27,1.02,false);
                 d.DrawEllipse(B("24C651"),null,new Point(41,39),16.6,14.1);
                 Bubble(d,42,40,.84,true);break;
             case 4:
-                // Match the installed player, including custom installations.
-                var music=WindowList.MusicIcon(path);
-                d.DrawGeometry(G("FFFFFF","F6F7F0"),null,shape);
-                d.DrawEllipse(B("19BB9415"),null,new Point(32,33.6),25.6,25.6);
-                if(music!=null)d.DrawImage(music,new Rect(6,6,52,52));
-                else{
-                    Circle(d,"FFDF00",32,32.5,25.2);
-                    PathFill(d,G("0BCBC2","0DB95B"),"M39.5 6 Q37 15 31 20 L42 39 C49 52 31 61 24 50 C19 41 27 32 36 35 L23 13 Q22 11 25 11 Q34 10 39.5 6Z");
-                }
+                Circle(d,"FFDF00",32,32.5,25.2);
+                PathFill(d,G("0BCBC2","0DB95B"),"M39.5 6 Q37 15 31 20 L42 39 C49 52 31 61 24 50 C19 41 27 32 36 35 L23 13 Q22 11 25 11 Q34 10 39.5 6Z");
                 break;
             case 5:
                 for(int k=0;k<6;k++){d.PushTransform(new RotateTransform(60*k,32,32));Line(d,"16191F",3.5,"M25.25 35.9 V21.6 L34.65 16.2 A12 12 0 0 1 51.74 31.8");d.Pop();}
@@ -75,7 +70,7 @@ static class Art{
                 Line(d,"14151A",5.6,"M53 18 L12 39 V46 H46 V42 M53 46 L12 25 V18 H46 V22");
                 break;
             case 8:
-                d.DrawGeometry(G("172042","086FA8"),null,shape);
+                d.DrawGeometry(G("172042","086FA8"),null,Shape);
                 PathFill(d,B("FFFFFF"),"M-1 28 L22 38 L32 23 L44 32 L28 47 L14 46 L-1 39Z");
                 Circle(d,"FFFFFF",42,23,13);Circle(d,"143761",42,23,9);Circle(d,"FFFFFF",42,23,6.8);
                 Circle(d,"FFFFFF",21,44,9);Circle(d,"164779",21,44,6.8);
@@ -93,7 +88,7 @@ static class Art{
                 for(int j=-3;j<4;j++)d.DrawLine(new Pen(B("409099AB"),2.5),new Point(32+6*j,20),new Point(32+4.7*j,55));
                 d.DrawEllipse(G("8A96A5","DEE3EC"),new Pen(B("FBFEFF"),2.8),new Point(32,10),22,6);break;
             }
-            if(i<9){d.DrawGeometry(null,new Pen(G("BFFFFFFF","26000000"),1.3),shape);d.Pop();}
+            if(i<9){Rim(d);d.Pop();}
         }
         v.Freeze();return new DrawingImage(v);
     }

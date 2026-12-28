@@ -24,11 +24,12 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.3.2 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.3.3 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
 ## 功能
 
-- **默认常驻区** 保留桌面、所有应用、下载和回收站，优先使用系统默认浏览器。按本机快捷方式、注册信息和商店应用识别微信、QQ 音乐、ChatGPT、VS Code、剪映和 Steam。已有自定义布局会保留，右键「恢复默认常驻应用」可重新检测并重置排列。QQ 音乐优先显示本机的高清应用图标。
+- **默认常驻区** 保留桌面、所有应用、下载和回收站，优先使用系统默认浏览器。按本机快捷方式、注册信息和商店应用识别微信、QQ 音乐、ChatGPT、VS Code、剪映和 Steam。已有自定义布局会保留，右键「恢复默认常驻应用」可重新检测并重置排列。
+- **应用图标** 常驻应用和运行中的窗口优先使用本机程序或商店应用提供的高清图标，统一圆角、尺寸和留白。ChatGPT 优先使用适合浅色背景的原生图案。应用没有高清资源时使用可用的窗口图标或备用图标。
 - **Dock** 右键运行中的图标即可固定或取消固定，也可把本机 `.exe` 或 `.lnk` 拖进 Dock，或右键选「添加常驻应用…」。拖动可调整图标顺序。取消固定后，运行中的应用会保留到退出为止。支持悬停放大和窗口吸入 Dock 的动画。
 - **菜单栏** 显示时间、电池、Wi‑Fi 和音量。单击图标可调节音量或切换已保存的 Wi‑Fi 网络。
 - **顶部胶囊和小组件** 显示媒体、音量及供电状态。点开胶囊，点击歌名或「打开」即可切换到对应的播放应用。音量、Wi-Fi、控制中心和胶囊都支持点击外部收起。提供可拖动和单独开关的时钟、日历、天气和电池小组件。
@@ -70,7 +71,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ### 发布可自动更新的版本
 
-将 build.ps1 和 package.ps1 的默认版本同步为新的三段数字版本。使用仓库的打包脚本生成安装器并在 Windows PowerShell 中运行 tests/Updates.ps1 和 tests/Desktop.ps1。发布时使用对应的 v主版本.次版本.修订号 标签，将原名为 IslandDock-Setup-版本号-x64.exe 的安装包和 SHA256SUMS.txt 上传到 Sakura083111/IslandDock 的同一 GitHub Release，设为 Latest 正式版。不要替换同一版本下的附件，请递增版本号再发布。
+将 build.ps1 和 package.ps1 的默认版本同步为新的三段数字版本。使用仓库的打包脚本生成安装器并在 Windows PowerShell 中运行 tests/Updates.ps1、tests/Desktop.ps1 和 tests/Icons.ps1。发布时使用对应的 v主版本.次版本.修订号 标签，将原名为 IslandDock-Setup-版本号-x64.exe 的安装包和 SHA256SUMS.txt 上传到 Sakura083111/IslandDock 的同一 GitHub Release，设为 Latest 正式版。不要替换同一版本下的附件，请递增版本号再发布。
 
 更新器只接受官方仓库中与标签匹配、有 GitHub SHA-256 摘要的 x64 安装包。安装器需要保留现有的 /ISLANDUPDATE 握手流程，先准备新文件，等旧进程退出后再替换和重启。
 

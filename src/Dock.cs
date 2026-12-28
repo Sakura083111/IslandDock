@@ -82,8 +82,8 @@ partial class Dock : Window {
                     var size=new Size(dock.Width,dock.Height);
                     dock.canvas.Measure(size);dock.canvas.Arrange(new Rect(size));dock.canvas.UpdateLayout();
                     if(args[0]=="/hover"){
-                        int music=dock.slots.FindIndex(s=>s.key=="qqmusic");
-                        dock.Magnify(music>=0?music:dock.slots.Count/2);
+                        int focus=dock.slots.FindIndex(s=>s.key=="chatgpt");
+                        dock.Magnify(focus>=0?focus:dock.slots.Count/2);
                         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};
                         timer.Tick+=delegate{
                             timer.Stop();
@@ -241,7 +241,7 @@ partial class Dock : Window {
             dots[i]=new Border{Height=4.2,UseLayoutRounding=false,RenderTransform=offset,CornerRadius=new CornerRadius(4),Background=Art.B("F5FFFFFF"),Effect=Shadow(3.4,.7,.96),Opacity=0};
             Canvas.SetTop(dots[i],baseY+4);canvas.Children.Add(dots[i]);
             icons[i]=new Image{Width=icon,Height=icon,UseLayoutRounding=false,Source=slots[i].image,RenderTransformOrigin=new Point(.5,1),RenderTransform=new TransformGroup{Children={new ScaleTransform(),offset}},Cursor=Cursors.Hand,Effect=Shadow(4,2,.33)};
-            if(slots[i].key=="qqmusic")RenderOptions.SetBitmapScalingMode(icons[i],BitmapScalingMode.HighQuality);
+            RenderOptions.SetBitmapScalingMode(icons[i],BitmapScalingMode.HighQuality);
             motions[i]=new Motion{scale=(ScaleTransform)((TransformGroup)icons[i].RenderTransform).Children[0],offset=offset};
             Canvas.SetLeft(icons[i],centers[i]-icon/2);Canvas.SetTop(icons[i],baseY-icon);canvas.Children.Add(icons[i]);
         }

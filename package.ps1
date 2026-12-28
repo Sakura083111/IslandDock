@@ -1,6 +1,6 @@
 #requires -Version 5.1
 param(
-    [string]$Version = '0.3.2',
+    [string]$Version = '0.3.3',
     [string]$MakeNsis = 'makensis.exe'
 )
 $ErrorActionPreference = 'Stop'

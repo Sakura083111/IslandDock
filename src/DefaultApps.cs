@@ -69,9 +69,9 @@ partial class Dock {
         return FindProgram(WindowList.keys[id],candidates.ToArray(),files);
     }
     static string[] DiscoverApps(){
-        const string chat="OpenAI.Codex_2p2nqsd0c76g0!App";
+        const string chat=Packaged.ChatGPT;
         var chatPath=FindDefault(5,new[]{"ChatGPT"},"ChatGPT.exe");
-        if(chatPath==null&&Packaged.Icon(chat)!=null)chatPath=appsFolder+chat;
+        if(chatPath==null&&Packaged.Exists(chat))chatPath=appsFolder+chat;
         return new[]{
             "shell:Desktop","shell:AppsFolder",
             FindDefault(2,new[]{"Google Chrome"},"chrome.exe"),
@@ -89,7 +89,7 @@ partial class Dock {
         var file=Path.GetFileNameWithoutExtension(path);
         var key=WindowList.Map(file.ToLowerInvariant());
         int id=Array.IndexOf(WindowList.keys,key);
-        var slot=id>=0?new Slot(id):new Slot(new AppWindow{key=key,exe=file,title=file,path=path});
+        var slot=id>=0?new Slot(id,path):new Slot(new AppWindow{key=key,exe=file,title=file,path=path});
         slot.iconPath=slot.launcher=path;
         return slot;
     }

@@ -46,9 +46,12 @@ partial class Dock {
         bool store=StoreApp(pin.launcher);
         if(!store&&!LocalApp(pin.launcher)&&pin.launcher!="ms-settings:")return null;
         string iconPath=LocalApp(pin.iconPath)?pin.iconPath:null;
+        if(!store&&LocalApp(pin.launcher)&&!File.Exists(iconPath)){
+            try{iconPath=ResolveShortcut(pin.launcher);}catch{iconPath=null;}
+        }
         var app=new AppWindow{key=pin.key,exe=pin.key,title=pin.label??pin.key,path=iconPath,
             appId=store?pin.launcher.Substring(appsFolder.Length):null};
-        var slot=id>=0?new Slot(id,iconPath):new Slot(app);
+        var slot=id>=0?new Slot(id,iconPath,app.appId):new Slot(app);
         slot.launcher=pin.launcher;
         slot.iconPath=iconPath;
         if(!String.IsNullOrWhiteSpace(pin.label))slot.label=pin.label;

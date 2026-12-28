@@ -50,7 +50,7 @@ static class MediaSource {
         if(String.IsNullOrWhiteSpace(id))return false;
         var match=Find(id,WindowList.Read());
         if(match!=null){match.Activate();return true;}
-        if(Packaged.ValidId(id)&&Packaged.Icon(id)!=null){
+        if(Packaged.Exists(id)){
             Shell.Open(@"shell:AppsFolder\"+id);
             return true;
         }
