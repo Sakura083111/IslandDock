@@ -70,7 +70,7 @@ class Forecast {
             try{File.WriteAllText(cache,json);}catch{}
             return true;
         }catch{
-            try{Read(File.ReadAllText(cache));description+=" · 缓存";}catch{temp="—";description="暂时离线";range="双击重试";code=-1;}
+            try{Read(File.ReadAllText(cache));description+=" · 缓存";}catch{temp="—";description="暂时离线";range="右键刷新天气";code=-1;}
             return false;
         }
     }

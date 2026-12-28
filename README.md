@@ -24,7 +24,7 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.3.1 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.3.2 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
 ## 功能
 
@@ -43,7 +43,7 @@
 | 天气 | [Windy](https://www.windy.com/) 所选城市预报，未设置时先选城市 | 刷新天气、选择城市 |
 | 电池 | [微软 Windows 节电技巧](https://support.microsoft.com/zh-cn/windows/experience/power-battery/battery-saving-tips-for-windows) | 电源和电池设置 |
 
-拖动小组件可以调整位置，松手不会打开网页。卡片本身使用 Open-Meteo 数据，Windy 的预报可能不同。
+拖动小组件可以调整位置，松手不会打开网页。天气离线且没有缓存时，右键选择「刷新天气」即可重试。卡片本身使用 Open-Meteo 数据，Windy 的预报可能不同。
 
 ## 界面预览
 

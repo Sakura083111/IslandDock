@@ -25,6 +25,12 @@ static class Shell {
     [DllImport("user32.dll")] static extern bool DestroyMenu(IntPtr menu);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     struct POINT{public int x,y;}
+    internal static bool ScreenPointer(out Point position){
+        POINT p;
+        bool ok=GetCursorPos(out p);
+        position=new Point(p.x,p.y);
+        return ok;
+    }
     static IntPtr View(){
         IntPtr view=FindWindowEx(GetShellWindow(),IntPtr.Zero,"SHELLDLL_DefView",null);
         for(IntPtr w=GetTopWindow(IntPtr.Zero);view==IntPtr.Zero && w!=IntPtr.Zero;w=GetWindow(w,2))

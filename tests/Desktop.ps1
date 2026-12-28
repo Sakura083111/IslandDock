@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 # Run with Windows PowerShell -STA after build.ps1. Leave the user's desktop alone.
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName WindowsBase,PresentationFramework,PresentationCore
@@ -33,6 +33,13 @@ $launchers=$dock.GetField('actions',$static).GetValue($null)
 function New-TestDock { [Activator]::CreateInstance($dock,$true) }
 function Get-Keys($d) { ($dock.GetField('slots',$member).GetValue($d) | ForEach-Object {$_.key}) -join ',' }
 try{
+    # Exercise the offline fallback against a missing local file without contacting a weather service.
+    $forecast=$asm.GetType('Forecast',$true)
+    $report=[Activator]::CreateInstance($forecast,@($city))
+    $missing=[uri]::new((Join-Path $dir 'unavailable.json'))
+    $forecast.GetField('url',$member).SetValue($report,$missing.AbsoluteUri)
+    $hint='右键刷新天气'
+    Assert-Desktop (!$report.Fetch($true) -and $report.range -eq $hint) 'offline weather right-click hint'
     $d=New-TestDock
     'Local pins: '+(Get-Keys $d)
     Assert-Desktop ((Get-Keys $d).Split(',') -notcontains 'openwith') 'no Windows app chooser pinned'

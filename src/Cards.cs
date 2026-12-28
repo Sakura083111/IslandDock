@@ -84,10 +84,12 @@ class Tile : Window{
         return Math.Abs(delta.X)>=SystemParameters.MinimumHorizontalDragDistance||
             Math.Abs(delta.Y)>=SystemParameters.MinimumVerticalDragDistance;
     }
-    void MoveCard(MouseEventArgs e){
+    void MoveCard(){
         if(!drag||done)return;
         var fromScreen=PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
-        var offset=fromScreen.Transform(PointToScreen(e.GetPosition(this))-origin);
+        Point current;
+        if(!Shell.ScreenPointer(out current)){moved=true;return;}
+        var offset=fromScreen.Transform(current-origin);
         moved=moved||IsDrag(offset);
         if(moved)Position(original.X+offset.X,original.Y+offset.Y);
     }
@@ -124,18 +126,19 @@ class Tile : Window{
         MouseLeftButtonDown+=(s,e)=>{
             if(e.ClickCount>1)return;
             moved=false;
-            origin=PointToScreen(e.GetPosition(this));
+            // Use the same screen coordinate space before and after WPF takes capture.
+            if(!Shell.ScreenPointer(out origin))return;
             original=new Point(Left,Top);
             drag=CaptureMouse();
         };
         MouseMove+=(s,e)=>{
             surface.Reflect(e.GetPosition(surface));
-            if(e.LeftButton==MouseButtonState.Pressed)MoveCard(e);
+            if(e.LeftButton==MouseButtonState.Pressed)MoveCard();
         };
         MouseLeave+=delegate{surface.Reflect(new Point(-1,-1));};
         MouseLeftButtonUp+=(s,e)=>{
             if(!drag)return;
-            MoveCard(e);
+            MoveCard();
             drag=false;ReleaseMouseCapture();Glass.Bottom(h);backdrop.Order();
             if(!moved){Visit();return;}
             if(original.X!=Left||original.Y!=Top)File.WriteAllText(pos,(int)Left+","+(int)Top);
