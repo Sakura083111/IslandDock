@@ -132,7 +132,7 @@ partial class Dock : Window {
         canvas.MouseMove+=(s,e)=>{if(plate!=null&&plate.IsLoaded)plate.Reflect(e.GetPosition(plate));};
         canvas.MouseLeave+=delegate{if(plate!=null)plate.Reflect(new Point(-1,-1));};
         LocationChanged+=delegate{if(!ending&&plateGlass!=null)plateGlass.Sync();};
-        Closing+=(s,e)=>{if(Finder.Busy){e.Cancel=true;return;}if(launcher!=null)launcher.Close();Finder.Finish();ending=true;FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
+        Closing+=(s,e)=>{if(Finder.Busy){e.Cancel=true;return;}if(launcher!=null)launcher.Close();Finder.Finish();ending=true;if(lift!=null)EndLift();FinishDesktops();StopUpdates();StopPin();StopGenie();StopTracking();edgeTimer.Stop();Cards.Stop();if(plateGlass!=null){plateGlass.Close();plateGlass=null;}if(menuBar!=null){menuBar.Finish();menuBar=null;}};
         SourceInitialized+=delegate{
             h=new WindowInteropHelper(this).Handle;
             Shell.SetWindowLong(h,-20,Shell.GetWindowLong(h,-20)|0x08000080);

@@ -121,11 +121,11 @@ partial class Dock{
     }
     void StartInput(){
         AcceptAppDrops();
-        canvas.MouseLeftButtonDown+=(s,e)=>{Press(e.GetPosition(canvas));if(pressed>=0){canvas.CaptureMouse();e.Handled=true;}};
+        canvas.MouseLeftButtonDown+=(s,e)=>{if(settling)return;Press(e.GetPosition(canvas));if(pressed>=0){canvas.CaptureMouse();e.Handled=true;}};
         canvas.MouseMove+=(s,e)=>{Point p=e.GetPosition(canvas);if(pressed<0)Follow(p);else TrackDrag(p);};
         canvas.MouseLeave+=delegate{if(pressed<0)Magnify(-1);};
         canvas.MouseLeftButtonUp+=(s,e)=>{if(pressed>=0){Release(e.GetPosition(canvas));e.Handled=true;}};
-        canvas.LostMouseCapture+=delegate{if(pressed>=0)CancelDrag();};
+        canvas.LostMouseCapture+=delegate{if(pressed>=0&&!settling)CancelDrag();};
         edgeTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};
         edgeTimer.Tick+=delegate{
             if(ending||h==IntPtr.Zero||inMenu||pressed>=0||flight!=null)return;
@@ -147,49 +147,144 @@ partial class Dock{
         StopTracking();
         aim=pressed;down=p;
     }
+    // Distance from the glass edge in Dock coordinates. Hysteresis prevents flicker.
+    internal static bool Away(Point p,Rect bar,bool outside){
+        double dx=Math.Max(0,Math.Max(bar.Left-p.X,p.X-bar.Right));
+        double dy=Math.Max(0,Math.Max(bar.Top-p.Y,p.Y-bar.Bottom));
+        return dx*dx+dy*dy>=(outside?36*36:60*60);
+    }
+    Window lift;
+    Border prompt;
+    ScaleTransform zoom;
+    Point cursor;
+    double lx,ly,vx,vy,factor,vf;
+    bool away,settling,removing;
+    long dragFrame,dropTime;
     void TrackDrag(Point p){
-        if(pressed<=1)return;
+        if(pressed<=1||settling)return;
         if(!dragging){
-            if(Math.Abs(p.X-down.X)<6&&Math.Abs(p.Y-down.Y)<6)return;
-            dragging=true;StartDragMotion();
-            Panel.SetZIndex(icons[pressed],50);icons[pressed].Cursor=Cursors.SizeAll;
-            Panel.SetZIndex(dots[pressed],51);
+            if((p-down).Length<6)return;
+            dragging=true;
+            BeginLift();
         }
-        int nearest=2;
-        for(int i=2;i<slots.Count;i++)if(Math.Abs(p.X-centers[i])<Math.Abs(p.X-centers[nearest]))nearest=i;
-        if(nearest!=aim){
-            aim=nearest;
-            for(int i=0;i<slots.Count;i++){
-                if(i==pressed)continue;
-                int dst=i;
-                if(aim<pressed&&i>=aim&&i<pressed)dst++;
-                if(aim>pressed&&i>pressed&&i<=aim)dst--;
-                var tr=(TranslateTransform)((TransformGroup)icons[i].RenderTransform).Children[1];
-                Move(tr,TranslateTransform.XProperty,centers[dst]-centers[i]);
-            }
+        cursor=p;
+        var bar=new Rect(Canvas.GetLeft(plate),Canvas.GetTop(plate),plate.Width,plate.Height);
+        away=Away(p,bar,away);
+        prompt.Visibility=away&&CanUnpin()?Visibility.Visible:Visibility.Hidden;
+        int nearest=pressed;
+        if(!away){
+            for(int i=2;i<slots.Count;i++)
+                if(Math.Abs(p.X-centers[i])<Math.Abs(p.X-centers[nearest]))nearest=i;
         }
-        var gr=(TransformGroup)icons[pressed].RenderTransform;
-        var pos=(TranslateTransform)gr.Children[1];var size=(ScaleTransform)gr.Children[0];
-        pos.BeginAnimation(TranslateTransform.XProperty,null);pos.BeginAnimation(TranslateTransform.YProperty,null);
-        pos.X=Math.Max(icon*.65,Math.Min(Width-icon*.65,p.X))-centers[pressed];
-        pos.Y=Math.Max(-55,Math.Min(5,p.Y-down.Y-11));
-        size.BeginAnimation(ScaleTransform.ScaleXProperty,null);size.BeginAnimation(ScaleTransform.ScaleYProperty,null);
-        size.ScaleX=size.ScaleY=1.17;
+        ShiftTo(nearest,false);
+    }
+    bool CanUnpin(){
+        string key=slots[pressed].key;
+        return !key.StartsWith("@")&&builtins.ContainsKey(key);
+    }
+    void ShiftTo(int nearest,bool closeGap){
+        if(aim==nearest&&!closeGap)return;
+        aim=nearest;
+        for(int i=0;i<slots.Count;i++){
+            if(i==pressed)continue;
+            int dst=i;
+            if(aim<pressed&&i>=aim&&i<pressed)dst++;
+            if(aim>pressed&&i>pressed&&i<=aim)dst--;
+            double shift=closeGap?(i<pressed?step/2:-step/2):centers[dst]-centers[i];
+            Move(motions[i].offset,TranslateTransform.XProperty,shift);
+        }
+    }
+    void BeginLift(){
+        var m=motions[pressed];
+        factor=m.scale.ScaleX;lx=centers[pressed]+m.offset.X;ly=baseY+m.offset.Y-icon*factor/2;
+        vx=vy=vf=0;away=removing=false;
+        StartDragMotion();
+        var face=new Image{Source=icons[pressed].Source,Width=icon,Height=icon,Effect=Shadow(6,3,.38),
+            RenderTransformOrigin=new Point(.5,.5),RenderTransform=zoom=new ScaleTransform(factor,factor)};
+        RenderOptions.SetBitmapScalingMode(face,BitmapScalingMode.HighQuality);
+        prompt=new Border{Background=Art.B("EE22232A"),CornerRadius=new CornerRadius(12),
+            Padding=new Thickness(12,5,12,5),HorizontalAlignment=HorizontalAlignment.Center,
+            VerticalAlignment=VerticalAlignment.Top,Visibility=Visibility.Hidden,
+            Child=new TextBlock{Text="−  松开取消常驻",Foreground=Brushes.White,FontSize=13}};
+        var surface=new Grid();
+        surface.Children.Add(face);surface.Children.Add(prompt);
+        if(dots[pressed].Opacity>0)surface.Children.Add(new Border{Background=Brushes.White,
+            Width=dots[pressed].Width,Height=4,CornerRadius=new CornerRadius(2),
+            Margin=new Thickness(0,icon*1.22+11,0,0)});
+        lift=new Window{Width=168,Height=168,WindowStyle=WindowStyle.None,AllowsTransparency=true,
+            Background=Brushes.Transparent,Topmost=true,ShowActivated=false,ShowInTaskbar=false,
+            ResizeMode=ResizeMode.NoResize,IsHitTestVisible=false,Content=surface};
+        lift.SourceInitialized+=delegate{
+            var handle=new System.Windows.Interop.WindowInteropHelper(lift).Handle;
+            Shell.SetWindowLong(handle,-20,Shell.GetWindowLong(handle,-20)|0x080000A0);
+        };
+        PlaceLift();lift.Show();
+        icons[pressed].Visibility=dots[pressed].Visibility=Visibility.Hidden;
+        dragFrame=System.Diagnostics.Stopwatch.GetTimestamp();
+        CompositionTarget.Rendering+=RenderLift;
+    }
+    void PlaceLift(){
+        var origin=canvas.TranslatePoint(new Point(lx,ly),this);
+        lift.Left=Left+origin.X-84;lift.Top=Top+origin.Y-84;
+    }
+    void RenderLift(object sender,EventArgs e){
+        if(lift==null)return;
+        long now=System.Diagnostics.Stopwatch.GetTimestamp();
+        double freq=System.Diagnostics.Stopwatch.Frequency;
+        double dt=Math.Min(.05,(now-dragFrame)/freq);
+        dragFrame=now;
+        if(!settling&&(GetAsyncKeyState(27)&0x8000)!=0){CancelDrag();return;}
+        double elapsed=(now-dropTime)/freq;
+        double rate=settling?42:108;
+        if(!removing){
+            Ease(ref lx,ref vx,settling?centers[aim]:cursor.X,rate,dt);
+            Ease(ref ly,ref vy,settling?baseY-icon/2:cursor.Y-9,rate,dt);
+        }
+        Ease(ref factor,ref vf,removing?.18:settling?1:away?.96:1.17,32,dt);
+        zoom.ScaleX=zoom.ScaleY=factor;
+        if(removing)lift.Opacity=Math.Max(0,1-elapsed/.16);
+        PlaceLift();
+        if(settling&&elapsed>=.19)EndLift();
     }
     void Release(Point p){
-        int from=pressed,to=aim;if(from<0)return;
-        bool changed=dragging;pressed=-1;dragging=false;
-        if(canvas.IsMouseCaptured)canvas.ReleaseMouseCapture();
-        if(changed){
-            if(from!=to){
-                var item=slots[from];slots.RemoveAt(from);slots.Insert(to,item);WriteOrder();
-            }
-            Build();Place();UpdateDots();return;
+        if(pressed<0||settling)return;
+        if(dragging){
+            TrackDrag(p);
+            Settle(false);return;
         }
+        int from=pressed;pressed=-1;
+        if(canvas.IsMouseCaptured)canvas.ReleaseMouseCapture();
         int index=Index(p);Magnify(-1);
         if(index==from)ActivateSlot(slots[from]);
     }
-    void CancelDrag(){pressed=-1;dragging=false;Build();Place();UpdateDots();}
+    void Settle(bool cancel){
+        settling=true;
+        if(canvas.IsMouseCaptured)canvas.ReleaseMouseCapture();
+        prompt.Visibility=Visibility.Hidden;
+        var item=slots[pressed];
+        if(cancel||away)ShiftTo(pressed,false);
+        if(!cancel&&away&&CanUnpin()){
+            builtins.Remove(item.key);
+            removing=item.windows.Count==0;
+            if(removing)ShiftTo(pressed,true);
+            SaveLayout();
+        }else if(aim!=pressed){
+            slots.RemoveAt(pressed);slots.Insert(aim,item);WriteOrder();
+        }
+        vx=vy=0;dropTime=System.Diagnostics.Stopwatch.GetTimestamp();
+    }
+    void EndLift(){
+        CompositionTarget.Rendering-=RenderLift;
+        if(lift!=null){lift.Close();lift=null;}
+        if(removing)slots.RemoveAt(pressed);
+        pressed=-1;dragging=settling=removing=false;
+        if(!ending){Build();Place();}
+    }
+    void CancelDrag(){
+        if(settling)return;
+        if(dragging)Settle(true);
+        else{pressed=-1;Magnify(-1);}
+    }
     void ResetOrder(){
         order.Clear();
         AddDefaultsInOrder();

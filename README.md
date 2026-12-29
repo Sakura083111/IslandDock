@@ -26,7 +26,11 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.8.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.9.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+
+## v0.9.0 Dock 拖放
+
+按住常驻应用，向上或向两侧拖出 Dock，看到「松开取消常驻」后松手。运行中的应用仍会显示到退出为止。此操作保留原程序和启动台入口。拖回栏内可继续排序，按 Esc 取消本次拖动。访达、启动台、下载和回收站不会被拖出移除。
 
 ## v0.8.0 启动台
 
