@@ -165,7 +165,7 @@ static class WindowList{
 class Slot{
     public string key,label;public int fixedId;
     public ImageSource image;
-    public string launcher,iconPath;
+    public string launcher,iconPath,catalog;
     public List<AppWindow> windows=new List<AppWindow>();
     public Slot(int n,string path=null,string appId=null){
         key=WindowList.keys[n];label=Dock.labels[n];fixedId=n;

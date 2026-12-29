@@ -17,13 +17,13 @@ partial class Dock {
         if(launcher!=null){launcher.Close();return;}
         if(overview!=null)overview.Close();
         var pad=new Launchpad(slots.Select(s=>s.label).ToArray());
-        launcher=pad;
+        pad.dock=this;launcher=pad;
         pad.Closed+=delegate{launcher=null;};
         pad.Show();pad.Activate();Shell.SetForegroundWindow(new WindowInteropHelper(pad).Handle);
     }
 }
 
-sealed class Launchpad:Window {
+sealed partial class Launchpad:Window {
     static readonly string path=Path.Combine(Shell.root,"launchpad.json");
     static readonly Dictionary<string,ImageSource> cache=new Dictionary<string,ImageSource>(StringComparer.OrdinalIgnoreCase);
     static List<LaunchApp> previous;
@@ -76,6 +76,7 @@ sealed class Launchpad:Window {
         };
         scene.Children.Add(folderFrame);scene.Children.Add(cells);scene.Children.Add(searchFrame);
         scene.Children.Add(folderName);scene.Children.Add(pages);scene.Children.Add(note);scene.Children.Add(overlay);
+        SetupPicker();
         overlay.Children.Add(marker);
         searchFrame.Width=260;searchFrame.Height=35;searchFrame.Background=Art.B("22000000");
         searchFrame.CornerRadius=new CornerRadius(12);searchFrame.BorderThickness=new Thickness(1);searchFrame.BorderBrush=Art.B("66FFFFFF");
@@ -120,7 +121,7 @@ sealed class Launchpad:Window {
             if(previous!=null)Install(previous);
             Scan();
         };
-        Deactivated+=delegate{if(ready&&!closing)Close();};
+        Deactivated+=delegate{if(ready&&!closing&&!picking)Close();};
         Closing+=delegate{closing=true;ready=false;stopped=true;ResetDrag();Rename();};
     }
     void Scan(){
@@ -136,7 +137,7 @@ sealed class Launchpad:Window {
                     previous=apps;
                     if(!same&&pressed==null&&folder==null)Install(apps);
                     var live=new HashSet<string>(apps.Select(a=>a.id),StringComparer.OrdinalIgnoreCase);
-                    foreach(string key in cache.Keys.Where(k=>!live.Contains(k)).ToArray())cache.Remove(key);
+                    foreach(string key in cache.Keys.Where(k=>!live.Contains(k)&&!k.StartsWith("manual:")).ToArray())cache.Remove(key);
                 })),item=>Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>{
                     if(stopped)return;
                     cache[item.id]=item.image;
@@ -153,7 +154,7 @@ sealed class Launchpad:Window {
     void Install(List<LaunchApp> apps){
         string saved=null;
         try{if(File.Exists(path))saved=File.ReadAllText(path);}catch{note.Text="无法读取启动台布局";}
-        var sorted=apps.OrderBy(a=>{int n=Array.FindIndex(pins,p=>String.Equals(p,a.name,StringComparison.CurrentCultureIgnoreCase));return n<0?int.MaxValue:n;})
+        var sorted=apps.Concat(ManualApps()).OrderBy(a=>{int n=Array.FindIndex(pins,p=>String.Equals(p,a.name,StringComparison.CurrentCultureIgnoreCase));return n<0?int.MaxValue:n;})
             .ThenBy(a=>a.name,StringComparer.CurrentCultureIgnoreCase);
         layout=new LaunchLayout(sorted.ToList(),saved);
         Draw(true);
@@ -185,10 +186,17 @@ sealed class Launchpad:Window {
             if(edit){folderName.Focus();folderName.SelectAll();}else cells.Focus();
             return;
         }
-        var id=slot.id;Close();
+        var app=layout.apps[slot.id];
+        if(app.local!=null){
+            if(Portable(app.local)==null){note.Text="文件已移动或不可用，请右键移除后重新添加";return;}
+            Close();Shell.Open(app.local);return;
+        }
+        Close();StartRegistered(app.id,Dispatcher);
+    }
+    internal static void StartRegistered(string id,Dispatcher dispatcher){
         LaunchCatalog.Worker(delegate{
             try{if(LaunchCatalog.Visit(id,null,null,()=>false,null))return;}catch{}
-            Dispatcher.BeginInvoke(new Action(()=>MessageBox.Show("无法启动该应用。请确认它仍已安装，或从 Windows 开始菜单打开。","启动台")));
+            dispatcher.BeginInvoke(new Action(()=>MessageBox.Show("无法启动该应用。请确认它仍已安装，或从 Windows 开始菜单打开。","启动台")));
         });
     }
     void Flip(int by){
@@ -199,7 +207,7 @@ sealed class Launchpad:Window {
         if(layout==null||closing)return;
         bool inside=folder!=null;
         current=inside?folder.children:Searching?layout.Search(search.Text):layout.root;
-        searchFrame.Visibility=inside?Visibility.Collapsed:Visibility.Visible;
+        addButton.Visibility=searchFrame.Visibility=inside?Visibility.Collapsed:Visibility.Visible;
         folderName.Visibility=folderFrame.Visibility=inside?Visibility.Visible:Visibility.Collapsed;
         var available=Math.Max(120,Height-165);
         columns=Math.Max(2,Math.Min(inside?5:7,(int)(Width/124)));
@@ -238,7 +246,7 @@ sealed class Launchpad:Window {
         At(pages,(Width-step*n)/2,Height-64);
         note.Text=inside?"单击名称重命名    ·    拖出应用移回启动台    ·    Esc 返回":
             Searching?current.Count+" 个结果    ·    回车打开    ·    Esc 清除搜索":
-            layout.apps.Count+" 个应用    ·    滚轮翻页    ·    拖到图标中央编组，拖到两侧排序";
+            layout.apps.Count+" 个应用    ·    滚轮翻页    ·    拖到 Dock 常驻    ·    拖到图标中央编组";
         if(animate&&SystemParameters.ClientAreaAnimation)
             cells.BeginAnimation(OpacityProperty,new DoubleAnimation(.4,1,TimeSpan.FromMilliseconds(155)));
     }
@@ -279,21 +287,29 @@ sealed class Launchpad:Window {
             e.Handled=true;Rename();pressed=item;down=e.GetPosition(scene);b.Opacity=.7;scene.CaptureMouse();
         };
         b.MouseRightButtonUp+=(s,e)=>{
-            if(Searching||pressed!=null)return;
+            if(pressed!=null)return;
             var m=new ContextMenu();
-            if(item.Folder){
-                Choice(m,"重命名",()=>Enter(item,true));
-                Choice(m,"解散文件夹",()=>{layout.Ungroup(item);Changed();});
-            }else if(folder!=null)Choice(m,"移出文件夹",()=>Extract(item));
-            else{
-                foreach(var f in layout.root.Where(x=>x.Folder)){
-                    var dest=f;Choice(m,"移入「"+dest.title+"」",()=>{layout.Join(item,dest);Changed();});
-                }
-                Choice(m,"新建文件夹",()=>{
-                    var group=new LaunchSlot{title="新建文件夹",children=new List<LaunchSlot>{item}};
-                    layout.root[layout.root.IndexOf(item)]=group;Changed();Enter(group,true);
-                });
+            if(!item.Folder){
+                var app=layout.apps[item.id];
+                if(dock!=null)Choice(m,"添加到 Dock",()=>Pin(app,null));
+                if(app.local!=null)Choice(m,"从启动台移除",()=>RemoveManual(app));
             }
+            if(!Searching){
+                if(item.Folder){
+                    Choice(m,"重命名",()=>Enter(item,true));
+                    Choice(m,"解散文件夹",()=>{layout.Ungroup(item);Changed();});
+                }else if(folder!=null)Choice(m,"移出文件夹",()=>Extract(item));
+                else{
+                    foreach(var f in layout.root.Where(x=>x.Folder)){
+                        var dest=f;Choice(m,"移入「"+dest.title+"」",()=>{layout.Join(item,dest);Changed();});
+                    }
+                    Choice(m,"新建文件夹",()=>{
+                        var group=new LaunchSlot{title="新建文件夹",children=new List<LaunchSlot>{item}};
+                        layout.root[layout.root.IndexOf(item)]=group;Changed();Enter(group,true);
+                    });
+                }
+            }
+            if(m.Items.Count==0)return;
             m.PlacementTarget=b;m.IsOpen=true;e.Handled=true;
         };
         return b;
@@ -333,7 +349,7 @@ sealed class Launchpad:Window {
         e.Handled=true;selected=selected<0?0:Math.Max(0,Math.Min(tiles.Count-1,selected+step));Highlight();
     }
     void Track(Point p){
-        if(pressed==null||Searching)return;
+        if(pressed==null)return;
         if(!dragging){
             if((p-down).Length<7)return;
             dragging=true;
@@ -342,6 +358,12 @@ sealed class Launchpad:Window {
             overlay.Children.Add(ghost);
         }
         At(ghost,p.X-iconSize/2,p.Y-iconSize/2);
+        bool onDock=!pressed.Folder&&dock!=null&&dock.PreviewPin(PointToScreen(p));
+        if(onDock||Searching||p.Y>=Height){
+            turn=0;edge.Stop();marker.Visibility=Visibility.Hidden;combine=false;over=null;Highlight();
+            note.Text=onDock?"松开即可常驻 Dock":pressed.Folder?"文件夹无法固定到 Dock":"拖到下方 Dock 常驻    ·    Esc 取消";
+            return;
+        }
         double x=p.X-Canvas.GetLeft(cells),y=p.Y-Canvas.GetTop(cells);
         int n=x<0||y<0||x>=cells.Width||y>=cells.Height?-1:(int)(y/cellHeight)*columns+(int)(x/cellWidth);
         outside=folder!=null&&(x< -18||y< -17||x>cells.Width+18||y>cells.Height+17);
@@ -361,6 +383,7 @@ sealed class Launchpad:Window {
         Highlight();
     }
     void ResetDrag(){
+        if(dock!=null)dock.ClearPreview();
         edge.Stop();turn=0;dragging=false;pressed=null;
         if(scene.IsMouseCaptured)scene.ReleaseMouseCapture();
         if(ghost!=null)overlay.Children.Remove(ghost);
@@ -378,7 +401,11 @@ sealed class Launchpad:Window {
             if((p-down).Length<8)Enter(item,false);
             return;
         }
-        Track(p);ResetDrag();
+        Track(p);
+        int position=!item.Folder&&dock!=null?dock.PinPosition(PointToScreen(p)):-1;
+        ResetDrag();
+        if(position>=0){Pin(layout.apps[item.id],position);return;}
+        if(Searching||p.Y>=Height){Draw(false);return;}
         if(outside){Extract(item);return;}
         if(combine){
             bool create=!over.Folder;

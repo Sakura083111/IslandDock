@@ -18,7 +18,7 @@ static class LocalSettings {
 
 partial class Dock {
     class PinEntry {
-        public string key,label,launcher,iconPath;
+        public string key,label,launcher,iconPath,catalog;
     }
     class Layout {
         public List<PinEntry> pins=new List<PinEntry>();
@@ -30,7 +30,7 @@ partial class Dock {
         int index=order.FindIndex(k=>k=="@downloads"||k=="@trash");
         order.Insert(index<0?order.Count:index,key);
     }
-    static bool LocalApp(string path){
+    internal static bool LocalApp(string path){
         if(String.IsNullOrWhiteSpace(path)||path.Length<4||path[1]!=':'||path[2]!='\\')return false;
         string ext=Path.GetExtension(path);
         return ext.Equals(".exe",StringComparison.OrdinalIgnoreCase)||ext.Equals(".lnk",StringComparison.OrdinalIgnoreCase);
@@ -42,9 +42,10 @@ partial class Dock {
     }
     static Slot FromPin(PinEntry pin){
         int id=Array.IndexOf(WindowList.keys,pin.key);
-        if(String.IsNullOrEmpty(pin.launcher))return id<0||actions[id]==null?null:new Slot(id);
+        bool catalog=!String.IsNullOrWhiteSpace(pin.catalog);
+        if(!catalog&&String.IsNullOrEmpty(pin.launcher))return id<0||actions[id]==null?null:new Slot(id);
         bool store=StoreApp(pin.launcher);
-        if(!store&&!LocalApp(pin.launcher)&&pin.launcher!="ms-settings:")return null;
+        if(!catalog&&!store&&!LocalApp(pin.launcher)&&pin.launcher!="ms-settings:")return null;
         string iconPath=LocalApp(pin.iconPath)?pin.iconPath:null;
         if(!store&&LocalApp(pin.launcher)&&!File.Exists(iconPath)){
             try{iconPath=ResolveShortcut(pin.launcher);}catch{iconPath=null;}
@@ -52,6 +53,7 @@ partial class Dock {
         var app=new AppWindow{key=pin.key,exe=pin.key,title=pin.label??pin.key,path=iconPath,
             appId=store?pin.launcher.Substring(appsFolder.Length):null};
         var slot=id>=0?new Slot(id,iconPath,app.appId):new Slot(app);
+        slot.catalog=pin.catalog;
         slot.launcher=pin.launcher;
         slot.iconPath=iconPath;
         if(!String.IsNullOrWhiteSpace(pin.label))slot.label=pin.label;
@@ -84,7 +86,7 @@ partial class Dock {
     void SaveLayout(){
         var layout=new Layout{order=order};
         foreach(var s in builtins.Values)
-            layout.pins.Add(new PinEntry{key=s.key,label=s.label,launcher=s.launcher,iconPath=s.iconPath});
+            layout.pins.Add(new PinEntry{key=s.key,label=s.label,launcher=s.launcher,iconPath=s.iconPath,catalog=s.catalog});
         try{LocalSettings.Write(layoutPath,layout);}
         catch(Exception e){MessageBox.Show("无法保存 Dock 设置。\n"+e.Message,"浮岛 Dock");}
     }
@@ -106,6 +108,7 @@ partial class Dock {
     internal void LaunchPinned(Slot item){
         if(item.key=="@desktop"){OpenFinder();return;}
         if(item.key=="@apps"){OpenLaunchpad();return;}
+        if(item.catalog!=null){Launchpad.StartRegistered(item.catalog,Dispatcher);return;}
         string path=item.launcher;
         if(path==null&&item.fixedId>=0)path=actions[item.fixedId];
         if(!String.IsNullOrEmpty(path)&&(path.StartsWith("shell:")||path=="ms-settings:"||File.Exists(path))){
@@ -133,7 +136,7 @@ partial class Dock {
         SaveLayout();
         RefreshApps();
     }
-    static string ResolveShortcut(string path){
+    internal static string ResolveShortcut(string path){
         if(!path.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase))return path;
         object shell=null,link=null;
         try{

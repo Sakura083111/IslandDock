@@ -63,4 +63,54 @@ if($map.Count -gt ((Read-Pad capacity)+1)){
     if((Read-Pad page) -ne 1){throw 'Page failed'}
 }
 'PASS search, drag out and page'
+$dt=$asm.GetType('Dock')
+$dt.GetField('preview',$st).SetValue($null,'qa')
+$d=[Activator]::CreateInstance($dt,$true)
+$d.Left=60;$d.Top=$w.Top+$w.Height-105;$d.Show();Pump
+try{
+$type.GetField('dock',$ins).SetValue($w,$d)
+function Drop-OnDock{
+ $plate=$dt.GetField('plate',$ins).GetValue($d)
+ $pt=$w.PointFromScreen($plate.PointToScreen([Windows.Point]::new(10,30)))
+ Drag-To 0 $pt.X $pt.Y
+}
+$exe="$env:windir\System32\notepad.exe"
+$link="$dir\IslandPortableQA.lnk"
+$lnk=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
+$lnk.TargetPath=$exe;$lnk.Save()
+$files=[object[]]::new(1);$files[0]=[string[]]@($link,$exe,$link,"$dir\missing.exe")
+Call-Pad AddManual $files;Pump
+if((Read-Pad manual).Count -ne 2){throw 'Portable validation failed'}
+$search.Text='IslandPortableQA';Pump
+if((Read-Pad tiles).Count -ne 1){throw 'Portable search failed'}
+Drop-OnDock
+Drop-OnDock
+$state=Get-Content "$dir\dock-layout.json" -Raw -Encoding UTF8|ConvertFrom-Json
+if($state.order[2] -ne 'notepad' -or @($state.pins|Where-Object launcher -eq $link).Count -ne 1){throw 'Portable pin failed'}
+'PASS search drag to Dock, repeat, placement and shortcut'
+$w.Close()
+$w=[Activator]::CreateInstance($type,$ins,$null,$arg,$null)
+$w.Show();[void]$w.Activate();Pump 800
+$type.GetField('dock',$ins).SetValue($w,$d)
+(Read-Pad search).Text='IslandPortableQA';Pump
+$slot=(Read-Pad tiles)[0].Tag
+$apps=$model.GetType().GetField('apps',$ins).GetValue((Read-Pad layout))
+Call-Pad RemoveManual @($apps[$slot.id]);Pump
+if((Read-Pad tiles).Count -or !(Test-Path $link) -or (Read-Pad manual).Count -ne 1){throw 'Manual removal failed'}
+'PASS portable restore and remove without deleting shortcut'
+(Read-Pad search).Clear();Pump
+Call-Pad Enter @((Read-Pad tiles)[0].Tag,$false);Pump
+$entry=(Read-Pad tiles)[0].Tag
+Drop-OnDock
+if(!(Read-Pad folder) -or (Read-Pad tiles)[0].Tag -ne $entry){throw 'Pin removed folder item'}
+$state=Get-Content "$dir\dock-layout.json" -Raw -Encoding UTF8|ConvertFrom-Json
+if(!($state.pins|Where-Object { $_.catalog -eq $entry.id -or $_.launcher -eq ('shell:AppsFolder\'+$entry.id)})){throw 'System pin failed'}
+'PASS registered application from folder to Dock'
+$restored=[Activator]::CreateInstance($dt,$true)
+try{
+ $pins=$dt.GetField('builtins',$ins).GetValue($restored)
+ if($pins['notepad'].launcher -ne $link -or !$pins.ContainsKey($state.order[2])){throw 'Dock restore failed'}
+ 'PASS Dock pin persistence'
+}finally{$restored.Close()}
+}finally{$d.Close()}
 }finally{$w.Close()}

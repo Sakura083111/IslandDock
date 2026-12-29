@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 
 // Keep shell objects on their STA. Only frozen icons and plain strings reach WPF.
 sealed class LaunchApp {
-    public string id,name;
+    public string id,name,target,local;
     public ImageSource image;
 }
 static class LaunchCatalog {
@@ -69,7 +69,9 @@ static class LaunchCatalog {
                     }
                     var name=(string)Call(entry,"Name");
                     if(String.IsNullOrWhiteSpace(name))continue;
-                    apps.Add(new LaunchApp{id=id,name=name});entries.Add(entry);entry=null;
+                    string target=null;
+                    try{target=Call(entry,"ExtendedProperty","System.Link.TargetParsingPath") as string;}catch{}
+                    apps.Add(new LaunchApp{id=id,name=name,target=target});entries.Add(entry);entry=null;
                 }catch{if(launch!=null&&known.Contains(launch))throw;}
                 finally{Free(entry);}
             }

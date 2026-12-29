@@ -26,16 +26,18 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.7.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.8.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
 
-## v0.7.0 启动台
+## v0.8.0 启动台
 
 单击 Dock 左侧第二个图标，或从「应用 → 启动台」打开。访达和启动台固定在前两位，其他图标保留相对顺序。Windows 原生应用列表可从「应用 → Windows 所有应用」访问。
 
 - **查找与启动** 直接输入名称，结果包括文件夹内的应用。点图标或按回车启动。滚轮、页码圆点、Ctrl + 左右键均可翻页。Esc 可清空搜索、返回上层或退出。
+- **常驻 Dock** 从网格、搜索结果或文件夹拖动应用到下方 Dock，在插入线处松手。右键也可添加。固定不会移走启动台中的应用。
+- **绿色软件** 点击搜索框右侧「＋ 添加应用」，可多选本机 .exe 或指向程序的 .lnk。右键「从启动台移除」只移除入口，原文件和 Dock 常驻项保留。
 - **排列** 清空搜索后拖动图标。拖到图标两侧出现插入线时松手即可排序，在屏幕左右边缘稍停可跨页拖放。
 - **文件夹** 把一个应用拖到另一个的图标中央，或右键新建文件夹。单击文件夹名编辑，按回车保存。可拖入更多应用，在文件夹内排序，或将应用拖出。右键解散文件夹不会卸载应用。
-- **范围** 每次打开时读取当前账户 Windows「所有应用」列表。未注册的绿色软件、单独下载的可执行文件可能不会显示。同名但标识不同的条目会分别保留。布局和文件夹仅在本机保存。
+- **范围** 每次打开时读取当前账户 Windows「所有应用」列表。未注册的绿色软件可手动添加。同名但标识不同的条目会分别保留。布局和文件夹仅在本机保存。
 
 ## v0.6.0 访达
 
