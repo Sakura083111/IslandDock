@@ -83,7 +83,7 @@ partial class IslandMenu{
         }
         author.Foreground=Art.B("ACAEB9");author.Margin=new Thickness(0,3,0,5);stack.Children.Add(author);stack.Children.Add(sourceLink);
         rail.Height=4;rail.Background=Art.B("FF393943");rail.CornerRadius=new CornerRadius(2);
-        progress.Background=Art.G("89E7FF","BAA1FF",0);progress.HorizontalAlignment=HorizontalAlignment.Left;progress.CornerRadius=new CornerRadius(2);rail.Child=progress;stack.Children.Add(rail);
+        progress.Background=Art.G("89E7FF","BAA1FF",0);progress.HorizontalAlignment=HorizontalAlignment.Left;progress.CornerRadius=new CornerRadius(2);rail.Child=progress;AddSeekBar(stack);
         var buttons=Row();buttons.HorizontalAlignment=HorizontalAlignment.Center;buttons.Margin=new Thickness(0,8,0,0);
         for(int i=-1;i<=1;i++){
             int action=i;
@@ -97,9 +97,10 @@ partial class IslandMenu{
                 readAgain=DateTime.MinValue;
             };buttons.Children.Add(b);
         }
-        stack.Children.Add(buttons);
+        stack.Children.Add(buttons);AddCountdown(stack);
         WidthChangedHook();
         live.Tick+=async delegate{
+            TickCountdown();
             if(closed||lowered){CollapsePod();return;}
             if(details.IsOpen&&!pinned&&DateTime.UtcNow>until&&!box.IsMouseOver&&!pod.IsMouseOver)CollapsePod();
             if(DateTime.UtcNow>notice&&flash!=""){flash="";UpdatePod();}
@@ -140,12 +141,12 @@ partial class IslandMenu{
     void UpdatePod(){
         if(closingPod)return;
         bool msg=DateTime.UtcNow<notice;
-        mini.Text=msg?flash:player.playing?(player.title.Length>0?player.title:"正在播放"):"";
+        mini.Text=msg?flash:TimerCaption!=""?TimerCaption:player.playing?(player.title.Length>0?player.title:"正在播放"):"";
         bool level=msg&&(flash.StartsWith("音量")||flash=="已静音");
         pulse.Visibility=level?Visibility.Collapsed:Visibility.Visible;
         flashTrack.Visibility=level?Visibility.Visible:Visibility.Collapsed;
         mini.Margin=new Thickness(23,0,level?72:24,0);
-        double target=level?190:msg?Math.Min(306,112+flash.Length*12):details.IsOpen?248:player.playing?197:111;
+        double target=level?190:msg?Math.Min(306,112+flash.Length*12):details.IsOpen?248:TimerCaption!=""?168:player.playing?197:111;
         if(goal!=target){goal=target;StretchPod(target);}
         if(!details.IsOpen)return;
         song.Text=!player.available?"暂无正在播放的媒体":player.title==""?"系统媒体":player.title;
@@ -153,7 +154,7 @@ partial class IslandMenu{
         song.ToolTip=author.ToolTip=sourceLink.Text;
         author.Text=!player.available?"可从这里启动播放器":(player.artist!=""?player.artist+"  ·  ":"")+(player.playing?"正在播放":"已暂停");
         key.Text=player.playing?"\uE769":"\uE768";
-        progress.Width=player.length>0?300*Math.Min(1,Math.Max(0,player.position/player.length)):0;
+        PaintSeekBar();
     }
     void OpenMediaSource(){
         string id=player.available?player.source:"qqmusic";

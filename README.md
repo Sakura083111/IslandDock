@@ -26,7 +26,13 @@
 
 ## Code signing policy
 
-项目正在申请 SignPath Foundation 免费开源签名。v0.9.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+项目正在申请 SignPath Foundation 免费开源签名。v0.10.0 仍为未签名版本。请查看 [Code signing policy](CODE_SIGNING.md)、[Windows 自动构建](https://github.com/Sakura083111/IslandDock/actions/workflows/windows.yml)及 [MIT 许可证](LICENSE)。
+
+## v0.10.0 灵动岛
+
+点击顶部灵动岛，选择 1、5 或 25 分钟开始倒计时。收起后仍显示剩余时间，展开可暂停、继续、取消或确认到时提醒。倒计时会在重启浮岛后恢复。
+
+播放音乐时可查看已播时间和总时长。在支持系统媒体跳转的播放器中，点击进度条即可跳转，拖动时预览目标时间，松手后生效。
 
 ## v0.9.0 Dock 拖放
 
